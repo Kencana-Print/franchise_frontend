@@ -19,11 +19,11 @@ export default defineConfig({
   // --- INI BAGIAN PENTING ---
   // Menambahkan proxy server untuk mengarahkan request /api
   server: {
-    port: 3000, // Kita tetap pakai port 3000 untuk frontend
+    port: 3002, // Kita tetap pakai port 3002 untuk frontend
     proxy: {
       "/api": {
-        // Arahkan ke backend FRANCHISE Anda
-        target: "https://priorityapi.kaosanofficial.com",
+        // Arahkan ke backend FRANCHISE lokal
+        target: "http://localhost:5002",
         changeOrigin: true,
       },
     },

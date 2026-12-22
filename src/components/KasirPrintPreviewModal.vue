@@ -133,19 +133,41 @@ const triggerPrint = () => {
   }
 };
 
-watch(() => props.modelValue, (v) => { if (v) fetchData(); });
+// Layar penuh hanya memperbesar bingkai dialog; struk tetap 58mm di tengah.
+const isFullscreen = ref(false);
+
+watch(() => props.modelValue, (v) => {
+  if (v) {
+    isFullscreen.value = false; // selalu mulai dari ukuran normal
+    fetchData();
+  }
+});
 </script>
 
 <template>
-  <v-dialog :model-value="modelValue" max-width="360px" persistent>
-    <v-card>
+  <v-dialog
+    :model-value="modelValue"
+    :fullscreen="isFullscreen"
+    :max-width="isFullscreen ? undefined : '360px'"
+    persistent
+  >
+    <v-card :class="{ 'd-flex flex-column': isFullscreen }">
       <v-toolbar color="blue-grey-darken-2" density="compact">
         <v-toolbar-title class="text-body-1 font-weight-bold">Preview Struk Kasir</v-toolbar-title>
         <v-spacer></v-spacer>
+        <v-btn
+          :icon="isFullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'"
+          :title="isFullscreen ? 'Perkecil' : 'Layar penuh'"
+          density="compact"
+          @click="isFullscreen = !isFullscreen"
+        ></v-btn>
         <v-btn icon="mdi-close" @click="$emit('update:modelValue', false)" density="compact"></v-btn>
       </v-toolbar>
 
-      <v-card-text class="pa-0 bg-grey-lighten-3 scrollable-container">
+      <v-card-text
+        class="pa-0 bg-grey-lighten-3 scrollable-container"
+        :class="{ 'is-fullscreen': isFullscreen }"
+      >
         <div v-if="isLoading" class="d-flex justify-center align-center pa-5" style="height: 200px;">
           <v-progress-circular indeterminate color="primary"></v-progress-circular>
         </div>
@@ -157,6 +179,7 @@ watch(() => props.modelValue, (v) => { if (v) fetchData(); });
               <img :src="Logo" alt="Logo" class="logo-img" />
               <div class="font-bold">{{ printData.header.perusahaanNama }}</div>
               <div>{{ printData.header.perusahaanAlamat }}</div>
+              <div v-if="printData.header.perusahaanKota">Cabang: {{ printData.header.perusahaanKota }}</div>
               <div>WA: {{ printData.header.perusahaanTelp }}</div>
             </div>
 
@@ -231,9 +254,6 @@ watch(() => props.modelValue, (v) => { if (v) fetchData(); });
             <div class="dashed-line"></div>
 
             <div class="footer text-center">
-              <div class="mb-1">
-                Dengan membeli produk ini, kami telah menyisihkan untuk Pundi Amal.
-              </div>
               <div class="font-bold">
                 BARANG YANG SUDAH DIBELI<br>TIDAK BISA DIKEMBALIKAN
               </div>
@@ -241,11 +261,11 @@ watch(() => props.modelValue, (v) => { if (v) fetchData(); });
               <div class="mt-2">
                 <div class="medsos-row">
                   <img :src="InstagramLogo" class="medsos-icon" />
-                  <span>kaosanofficial.samarinda</span>
+                  <span>{{ printData.header.instagram }}</span>
                 </div>
                 <div class="medsos-row">
                   <img :src="FacebookLogo" class="medsos-icon" />
-                  <span>087784216266</span>
+                  <span>{{ printData.header.facebook }}</span>
                 </div>
               </div>
 
@@ -274,6 +294,12 @@ watch(() => props.modelValue, (v) => { if (v) fetchData(); });
 .scrollable-container {
   max-height: 70vh;
   overflow-y: auto;
+}
+
+/* Layar penuh: area struk mengisi sisa tinggi dialog (tombol bawah tetap terlihat) */
+.scrollable-container.is-fullscreen {
+  max-height: none;
+  flex: 1 1 auto;
 }
 
 .receipt-wrapper {

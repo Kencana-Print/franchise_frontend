@@ -64,7 +64,17 @@ const handleSave = async () => {
 const executeSave = async () => {
   isSaving.value = true;
   try {
-    const payload = { data: formData.value, isNew: props.isNewMode };
+    // Semua isian disimpan huruf besar
+    const f = formData.value;
+    const payload = {
+      data: {
+        ...f,
+        rek_nomor: String(f.rek_nomor ?? "").trim().toUpperCase(),
+        rek_namabank: String(f.rek_namabank ?? "").trim().toUpperCase(),
+        rek_atasnama: String(f.rek_atasnama ?? "").trim().toUpperCase(),
+      },
+      isNew: props.isNewMode,
+    };
     await api.post("/rekening/save", payload);
     toast.success("Data rekening berhasil disimpan");
     confirmDialogVisible.value = false;
@@ -181,5 +191,9 @@ const executeSave = async () => {
 <style scoped>
 .dialog-card :deep(*) {
   font-size: 11px !important;
+}
+.dialog-card :deep(input),
+.dialog-card :deep(textarea) {
+  text-transform: uppercase; /* tampil huruf besar saat mengetik */
 }
 </style>

@@ -19,6 +19,7 @@ interface UserForm {
   Password: string;
   Role: string; // Tambahkan ini
   Aktif: boolean;
+  GantiHarga: boolean; // users.gantiharga (Y/N): boleh ubah harga di Kasir
   listMenu: MenuItem[];
 }
 
@@ -63,6 +64,7 @@ const {
     Password: "",
     Role: "user", // Default sebagai user biasa
     Aktif: true,
+    GantiHarga: true, // default tercentang untuk user baru (sama seperti Delphi)
     listMenu: [] as MenuItem[],
   },
 
@@ -82,7 +84,14 @@ const {
       delete: false,
     }));
 
-    let defaultForm = { Kode: "", Nama: "", Password: "", Aktif: true };
+    let defaultForm = {
+      Kode: "",
+      Nama: "",
+      Password: "",
+      Role: "user",
+      Aktif: true,
+      GantiHarga: true,
+    };
 
     if (isEditMode.value && res.data.userData) {
       const u = res.data.userData.user;
@@ -92,10 +101,14 @@ const {
         Password: "",
         Role: u.role || "user",
         Aktif: true, // Tabel users master saat ini belum ada kolom aktif, kita default true
+        GantiHarga: u.gantiharga === "Y",
       };
 
       res.data.userData.hakAkses.forEach((hak: any) => {
-        const target = mappedMenu.find((m: any) => m.men_id === hak.hak_men_id);
+        // tmenu.men_id bertipe int, thakuser.hak_men_id bertipe varchar -> samakan sebagai string
+        const target = mappedMenu.find(
+          (m: any) => String(m.men_id) === String(hak.hak_men_id),
+        );
         if (target) {
           target.view = hak.hak_men_view === "Y";
           target.insert = hak.hak_men_insert === "Y";
@@ -124,6 +137,7 @@ const {
         Password: data.Password,
         Role: data.Role, // Tambahkan ini
         Aktif: data.Aktif ? "Y" : "N",
+        GantiHarga: data.GantiHarga ? "Y" : "N",
         hakAkses: payloadHakAkses,
       },
     };
@@ -239,6 +253,16 @@ onMounted(() => fetchData());
           <v-checkbox-btn
             v-model="checkAll"
             label="Pilih Semua"
+            color="primary"
+            inline
+            hide-details
+          ></v-checkbox-btn>
+        </div>
+
+        <div class="px-2 bg-grey-lighten-4 rounded py-1 border mt-2">
+          <v-checkbox-btn
+            v-model="formData.GantiHarga"
+            label="Ganti Harga di Kasir"
             color="primary"
             inline
             hide-details

@@ -3,38 +3,27 @@ import { ref, computed, watch } from "vue";
 import { format } from "date-fns";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
-import { useAuthStore } from "@/stores/authStore";
 import * as XLSX from "xlsx";
 
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
-import CabangSearchModal from "@/components/lookup/CabangSearchModal.vue";
 import { useBrowse } from "@/composables/useBrowse";
 
 const toast = useToast();
-const authStore = useAuthStore();
 const MENU_ID = "51";
 
 // 1. Filter State (Specific for Laporan)
 const filterTanggal = ref(format(new Date(), "yyyy-MM-dd"));
-const filterCabang = ref(authStore.userCabangKode || "");
-const namaCabang = ref(authStore.userCabangNama || "");
 const tampilKosong = ref(false);
-const showCabangModal = ref(false);
 const baseBrowseRef = ref<any>(null); // Akses search BaseBrowse
 
 // 2. Setup Composable Logic
 const { items, isLoading, fetchData } = useBrowse({
   menuId: MENU_ID,
   fetchApi: async () => {
-    if (!filterCabang.value) {
-      toast.warning("Pilih cabang terlebih dahulu.");
-      return [];
-    }
     const response = await api.get("/laporan-stok", {
       params: {
         tanggal: filterTanggal.value,
-        cabang: filterCabang.value,
         tampilKosong: tampilKosong.value,
       },
     });
@@ -101,11 +90,6 @@ const filteredData = computed(() => {
 });
 
 // 6. Helper Methods
-const onCabangSelected = (cabang: any) => {
-  filterCabang.value = cabang.Kode;
-  namaCabang.value = cabang.Nama;
-  fetchData();
-};
 
 const handleExport = () => {
   const currentItems = items.value || []; // <--- Tambahkan fallback
@@ -118,7 +102,7 @@ const handleExport = () => {
   XLSX.utils.book_append_sheet(workbook, worksheet, "Laporan Stok");
   XLSX.writeFile(
     workbook,
-    `Stok_${filterCabang.value}_${filterTanggal.value}.xlsx`,
+    `Stok_${filterTanggal.value}.xlsx`,
   );
 };
 
@@ -176,35 +160,6 @@ const getTotal = (key: string) => {
           @change="fetchData"
         />
 
-        <span class="text-caption font-weight-bold mr-2 text-grey-darken-1"
-          >Cabang:</span
-        >
-        <v-text-field
-          v-model="filterCabang"
-          density="compact"
-          variant="outlined"
-          hide-details
-          readonly
-          class="input-kode-cabang bg-white"
-          @click="showCabangModal = true"
-        />
-        <v-btn
-          icon="mdi-magnify"
-          size="x-small"
-          variant="tonal"
-          color="primary"
-          class="mx-1"
-          @click="showCabangModal = true"
-        ></v-btn>
-        <v-text-field
-          v-model="namaCabang"
-          density="compact"
-          variant="outlined"
-          hide-details
-          readonly
-          class="mr-4 input-nama-cabang bg-grey-lighten-3 text-grey-darken-1"
-        />
-
         <v-checkbox-btn
           v-model="tampilKosong"
           label="Tampilkan Stok Kosong"
@@ -248,11 +203,6 @@ const getTotal = (key: string) => {
       </tfoot>
     </template>
   </BaseBrowse>
-
-  <CabangSearchModal
-    v-model="showCabangModal"
-    @cabang-selected="onCabangSelected"
-  />
 </template>
 
 <style scoped>
@@ -268,20 +218,6 @@ const getTotal = (key: string) => {
 .input-date {
   max-width: 130px;
 }
-.input-kode-cabang {
-  max-width: 70px;
-  cursor: pointer;
-}
-.input-kode-cabang :deep(input) {
-  cursor: pointer;
-  text-align: center;
-  font-weight: bold;
-}
-.input-nama-cabang {
-  max-width: 350px !important; /* Diperlebar agar nama perusahaan tidak terpotong */
-  width: 350px;
-}
-
 /* 3. Customisasi khusus tabel Pivot Stok agar rapat seperti Delphi */
 .stok-laporan-wrapper :deep(th),
 .stok-laporan-wrapper :deep(td) {

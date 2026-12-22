@@ -143,31 +143,24 @@ const menuItems: MenuItem[] = [
     title: "Laporan",
     icon: "mdi-chart-box-outline",
     model: laporanMenu,
-    isLarge: true, // Kita gunakan layout sectioned agar rapi
-    sections: [
+    items: [
       {
         title: "Stok",
-        icon: "mdi-archive-outline",
-        items: [
-          {
-            title: "Laporan Stok",
-            to: "/laporan/stok",
-            icon: "mdi-package-variant",
-            menuId: "51",
-          },
-        ],
+        to: "/laporan/stok",
+        icon: "mdi-package-variant",
+        menuId: "51",
       },
       {
         title: "Penjualan",
-        icon: "mdi-trending-up",
-        items: [
-          {
-            title: "Laporan Penjualan",
-            to: "/laporan/penjualan",
-            icon: "mdi-receipt",
-            menuId: "52",
-          },
-        ],
+        to: "/laporan/penjualan",
+        icon: "mdi-cart-arrow-up",
+        menuId: "52",
+      },
+      {
+        title: "Pareto",
+        to: "/laporan/pareto",
+        icon: "mdi-chart-bar",
+        menuId: "53",
       },
     ],
   },
@@ -177,10 +170,10 @@ const menuItems: MenuItem[] = [
     model: toolsMenu,
     items: [
       {
-        title: "Backup Data",
-        to: "/tools/backup",
-        icon: "mdi-database-export-outline",
-        menuId: "2",
+        title: "Perusahaan",
+        to: "/tools/perusahaan",
+        icon: "mdi-domain",
+        menuId: "3",
       },
       {
         title: "Master User",
@@ -249,8 +242,7 @@ onUnmounted(() => {
       <template v-for="menu in menuItems" :key="menu.title">
         <!-- 1. STANDARD MENU (Daftar, Transaksi, Tools) -->
         <v-menu
-          v-if="!menu.isLarge"
-          v-model="menu.model.value"
+                    v-model="menu.model.value"
           offset-y
           :close-on-content-click="false"
           transition="fade-transition"
@@ -331,77 +323,6 @@ onUnmounted(() => {
                 </v-list-item>
               </template>
             </v-list>
-          </v-card>
-        </v-menu>
-
-        <!-- 2. LARGE MENU (Laporan) -->
-        <v-menu
-          v-else-if="menu.isLarge"
-          v-model="menu.model.value"
-          offset-y
-          :max-width="1000"
-          transition="fade-transition"
-          :close-on-content-click="false"
-          class="nav-menu large"
-        >
-          <template #activator="{ props }">
-            <!-- Tombol muncul jika ada minimal 1 section yang memiliki item yang boleh dilihat -->
-            <v-btn
-              v-if="
-                menu.sections?.some((sec) =>
-                  sec.items.some((i) => canView(i.menuId)),
-                )
-              "
-              variant="text"
-              v-bind="props"
-              :prepend-icon="menu.icon"
-              class="nav-button"
-              size="default"
-            >
-              {{ menu.title }}
-            </v-btn>
-          </template>
-
-          <v-card class="large-nav-dropdown" elevation="8">
-            <v-container fluid class="pa-4">
-              <v-row>
-                <!-- Hanya tampilkan section yang memiliki item yang boleh dilihat -->
-                <v-col
-                  v-for="section in (menu.sections ?? []).filter((sec) =>
-                    sec.items.some((i) => canView(i.menuId)),
-                  )"
-                  :key="section.title"
-                  cols="12"
-                  md="6"
-                  class="section-col"
-                >
-                  <div class="section-header">
-                    <v-icon
-                      :icon="section.icon"
-                      size="18"
-                      class="section-icon"
-                    />
-                    <h4 class="section-title">{{ section.title }}</h4>
-                  </div>
-
-                  <v-list density="compact" class="section-list">
-                    <!-- Filter item di dalam section -->
-                    <v-list-item
-                      v-for="item in section.items.filter((i) =>
-                        canView(i.menuId),
-                      )"
-                      :key="item.title"
-                      :to="item.to"
-                      :prepend-icon="item.icon"
-                      class="section-list-item"
-                      @click="closeMenus"
-                    >
-                      <v-list-item-title>{{ item.title }}</v-list-item-title>
-                    </v-list-item>
-                  </v-list>
-                </v-col>
-              </v-row>
-            </v-container>
           </v-card>
         </v-menu>
       </template>

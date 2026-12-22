@@ -90,8 +90,10 @@ const executeSave = async () => {
   try {
     const payload = {
       ...formData.value,
-      cus_nama: formData.value.cus_nama?.trim(),
-      cus_alamat: formData.value.cus_alamat?.trim(),
+      cus_nama: formData.value.cus_nama?.trim().toUpperCase(),
+      cus_alamat: formData.value.cus_alamat?.trim().toUpperCase(),
+      cus_kota: formData.value.cus_kota?.trim().toUpperCase(),
+      cus_nama_kontak: formData.value.cus_nama_kontak?.trim().toUpperCase(),
     };
 
     if (props.isNewMode) {
@@ -117,17 +119,24 @@ const executeSave = async () => {
   <v-dialog v-model="dialogVisible" persistent max-width="600px">
     <v-card class="dialog-card">
       <v-form ref="formRef" @submit.prevent="handleSave">
-        <v-card-title class="dialog-header bg-grey-lighten-4 border-b">
+        <v-card-title
+          class="dialog-header d-flex align-center bg-grey-lighten-4 border-b px-4 py-2"
+        >
           <span class="text-subtitle-2 font-weight-bold text-primary">
             {{ isNewMode ? "TAMBAH CUSTOMER BARU" : "UBAH DATA CUSTOMER" }}
           </span>
           <v-spacer></v-spacer>
           <v-btn
-            icon="mdi-close"
+            icon
             variant="text"
-            size="small"
+            size="x-small"
+            density="comfortable"
+            aria-label="Tutup"
+            :disabled="isSaving"
             @click="handleClose"
-          ></v-btn>
+          >
+            <v-icon size="18">mdi-close</v-icon>
+          </v-btn>
         </v-card-title>
 
         <v-card-text class="pa-4">
@@ -139,8 +148,10 @@ const executeSave = async () => {
                   label="Kode Customer"
                   variant="outlined"
                   density="compact"
+                  :disabled="isNewMode"
                   :readonly="!isNewMode"
                   placeholder="Otomatis"
+                  persistent-placeholder
                   hide-details="auto"
                 ></v-text-field>
               </v-col>
@@ -287,6 +298,13 @@ const executeSave = async () => {
 <style scoped>
 .dialog-card :deep(*) {
   font-size: 11px !important; /* Standar font 11px */
+}
+.dialog-card :deep(input),
+.dialog-card :deep(textarea) {
+  text-transform: uppercase; /* tampil huruf besar saat mengetik */
+}
+.dialog-card :deep(.v-icon) {
+  font-size: 18px !important; /* jangan ikut diperkecil oleh aturan 11px */
 }
 .dialog-card :deep(.v-field__input) {
   padding-top: 6px !important;

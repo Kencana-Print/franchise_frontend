@@ -107,6 +107,9 @@ watch(() => props.modelValue, (val) => {
               <div class="company-info">
                 <strong>{{ printData.header.perusahaanNama }}</strong><br>
                 <span>{{ printData.header.perusahaanAlamat }}</span><br>
+                <template v-if="printData.header.perusahaanKota">
+                  <span>Cabang: {{ printData.header.perusahaanKota }}</span><br>
+                </template>
                 <span>{{ printData.header.perusahaanTelp }}</span>
               </div>
             </div>

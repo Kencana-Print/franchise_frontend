@@ -9,7 +9,6 @@ import { formatRupiah } from "@/utils/formatRupiah";
 
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
-import CabangSearchModal from "@/components/lookup/CabangSearchModal.vue";
 import { useBrowse } from "@/composables/useBrowse";
 
 const toast = useToast();
@@ -19,13 +18,6 @@ const MENU_ID = "52";
 // --- State ---
 const filterStartDate = ref(format(subDays(new Date(), 30), "yyyy-MM-dd"));
 const filterEndDate = ref(format(new Date(), "yyyy-MM-dd"));
-const filterCabang = ref(
-  authStore.userCabangKode || authStore.user?.cabangKode || "",
-);
-const namaCabang = ref(
-  authStore.userCabangNama || authStore.user?.cabangNama || "",
-);
-const showCabangModal = ref(false);
 const baseBrowseRef = ref<any>(null);
 
 // Pilihan Group By
@@ -40,12 +32,10 @@ const selectedGroupBy = ref("tanggal");
 const { items, isLoading, fetchData } = useBrowse({
   menuId: MENU_ID,
   fetchApi: async () => {
-    if (!filterCabang.value) return [];
     const response = await api.get("/laporan-penjualan", {
       params: {
         startDate: filterStartDate.value,
         endDate: filterEndDate.value,
-        cabang: filterCabang.value,
         groupBy: selectedGroupBy.value,
       },
     });
@@ -135,12 +125,6 @@ const getTotal = (key: string) => {
 };
 
 // 4. Handlers
-const onCabangSelected = (cabang: any) => {
-  filterCabang.value = cabang.Kode;
-  namaCabang.value = cabang.Nama;
-  fetchData();
-};
-
 watch([filterStartDate, filterEndDate, selectedGroupBy], () => {
   fetchData();
 });
@@ -204,39 +188,6 @@ onMounted(() => {
             hide-details
             class="input-date bg-white"
           />
-
-          <v-divider vertical class="mx-2"></v-divider>
-
-          <span class="text-caption font-weight-bold text-grey-darken-1"
-            >Cabang:</span
-          >
-          <div class="d-flex align-center">
-            <v-text-field
-              v-model="filterCabang"
-              density="compact"
-              variant="outlined"
-              hide-details
-              readonly
-              class="input-kode-cabang bg-white"
-              @click="showCabangModal = true"
-            />
-            <v-btn
-              icon="mdi-magnify"
-              size="x-small"
-              variant="tonal"
-              color="primary"
-              class="mx-1"
-              @click="showCabangModal = true"
-            ></v-btn>
-            <v-text-field
-              v-model="namaCabang"
-              density="compact"
-              variant="outlined"
-              hide-details
-              readonly
-              class="input-nama-cabang bg-grey-lighten-3 text-grey-darken-1"
-            />
-          </div>
         </div>
 
         <div class="d-flex align-center border-t pt-2 mt-1">
@@ -307,11 +258,6 @@ onMounted(() => {
       </tfoot>
     </template>
   </BaseBrowse>
-
-  <CabangSearchModal
-    v-model="showCabangModal"
-    @cabang-selected="onCabangSelected"
-  />
 </template>
 
 <style scoped>
@@ -323,17 +269,6 @@ onMounted(() => {
 
 .input-date {
   max-width: 130px;
-}
-.input-kode-cabang {
-  max-width: 70px;
-}
-.input-kode-cabang :deep(input) {
-  text-align: center;
-  font-weight: bold;
-  cursor: pointer;
-}
-.input-nama-cabang {
-  width: 250px;
 }
 .group-by-radio :deep(label) {
   font-size: 11px !important;

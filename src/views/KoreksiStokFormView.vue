@@ -10,6 +10,7 @@ import { formatRupiah } from "@/utils/formatRupiah";
 // Components & Composables
 import BaseForm from "@/components/BaseForm.vue";
 import ItemLookupModal from "@/components/lookup/ItemLookupModal.vue";
+import { beep } from "@/utils/beep";
 import { useForm } from "@/composables/useForm";
 
 const toast = useToast();
@@ -147,13 +148,16 @@ const processLookupResult = (itemResult: any, targetIndex: number) => {
   );
 
   if (existingIdx > -1) {
-    toast.warning(
-      `Barang ${itemResult.nama} (${itemResult.ukuran}) sudah ada di baris ${existingIdx + 1}.`,
-    );
     if (targetIndex === -1) {
+      // Scan ulang barang yang sama: jumlah +1, cukup bunyi "tit" (tanpa toast)
       items.value[existingIdx].jumlah =
         (items.value[existingIdx].jumlah || 0) + 1;
-      toast.info(`Jumlah ditambah 1.`);
+      beep();
+    } else {
+      // Memilih barang duplikat untuk baris lain: tetap diberi peringatan
+      toast.warning(
+        `Barang ${itemResult.nama} (${itemResult.ukuran}) sudah ada di baris ${existingIdx + 1}.`,
+      );
     }
     return false;
   }
@@ -192,8 +196,10 @@ const onScanBarcode = async () => {
         nomor: formHeader.value.nomor,
       },
     });
-    if (processLookupResult(res.data, -1)) {
-      scanBarcode.value = "";
+    const added = processLookupResult(res.data, -1);
+    // Kosongkan input juga saat scan ulang (jumlah baris lama ditambah) agar scan berikutnya tidak tergabung
+    scanBarcode.value = "";
+    if (added) {
       await nextTick();
       const inputs = document.querySelectorAll<HTMLInputElement>(
         ".qty-real-input input",
@@ -402,6 +408,7 @@ onMounted(() => {
           density="compact"
           prepend-inner-icon="mdi-barcode-scan"
           @keyup.enter="onScanBarcode"
+          @keydown.f1.prevent="openLookup(-1)"
           :loading="isLookupLoading"
           color="primary"
           placeholder="Enter untuk menambah"
@@ -450,7 +457,7 @@ onMounted(() => {
               @click="!item.kode && openLookup(index)"
               class="cursor-pointer font-weight-bold py-2 text-blue-darken-2"
             >
-              {{ item.kode || "F1 = Cari" }}
+              {{ item.kode }}
             </div>
           </template>
 

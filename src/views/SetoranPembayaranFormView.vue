@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, onUnmounted, nextTick } from "vue";
+import {
+  ref,
+  onMounted,
+  computed,
+  onUnmounted,
+  onActivated,
+  onDeactivated,
+  nextTick,
+} from "vue";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
 import { useAuthStore } from "@/stores/authStore";
@@ -295,10 +303,12 @@ const onPrintModalClosed = () => {
 
 // 8. Lifecycle
 onMounted(() => {
-  window.addEventListener("keydown", handleF2);
   if (isEditMode.value) fetchEditData();
   else isLoading.value = false;
 });
+// Pintasan F2 hanya aktif saat tab ini terlihat (halaman disimpan <keep-alive> saat pindah tab)
+onActivated(() => window.addEventListener("keydown", handleF2));
+onDeactivated(() => window.removeEventListener("keydown", handleF2));
 onUnmounted(() => window.removeEventListener("keydown", handleF2));
 </script>
 

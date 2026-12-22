@@ -1,4 +1,4 @@
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onActivated } from "vue";
 import { useAuthStore } from "@/stores/authStore";
 import { useToast } from "vue-toastification";
 
@@ -90,6 +90,17 @@ export function useBrowse<T = any>(options: UseBrowseOptions<T>) {
     if (options.immediate !== false) {
       fetchData();
     }
+  });
+
+  // Halaman disimpan <keep-alive> saat pindah tab: muat ulang datanya setiap kali tab kembali
+  // aktif (aktivasi pertama = saat dibuka, sudah dimuat oleh onMounted).
+  let activatedBefore = false;
+  onActivated(() => {
+    if (!activatedBefore) {
+      activatedBefore = true;
+      return;
+    }
+    if (options.immediate !== false) fetchData();
   });
 
   return {

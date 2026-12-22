@@ -94,6 +94,19 @@ const calculateTotals = () => {
 
 watch(items, calculateTotals, { deep: true });
 
+// Total di baris bawah grid (sejajar kolomnya)
+const totalQtyInv = computed(() =>
+  items.value.reduce((acc, i) => acc + (Number(i.qtyinv) || 0), 0),
+);
+const totalQtyTerima = computed(() =>
+  items.value.reduce((acc, i) => acc + (Number(i.jumlah) || 0), 0),
+);
+// Jumlah kolom sebelum/antara kolom total dihitung dari tableHeaders agar tetap sejajar
+const colIdx = (key: string) => tableHeaders.findIndex((h) => h.key === key);
+const spanSebelumQty = colIdx("qtyinv");
+const spanHppJual = colIdx("total") - colIdx("jumlah") - 1;
+const spanSesudahTotal = tableHeaders.length - colIdx("total") - 1;
+
 const addEmptyRow = () => {
   items.value.push({
     id: nextItemId.value++,
@@ -131,6 +144,10 @@ const loadData = async (nomor: string) => {
   }
 };
 
+// Nomor invoice supplier dikunci (disabled) setelah detail barangnya berhasil ditarik; mode Ubah
+// selalu terkunci. Terbuka lagi bila Batal pada transaksi baru.
+const invoiceLocked = ref(false);
+
 // Logika Tarik Invoice Eksternal
 const onNoInvoiceBlur = async () => {
   const invNomor = formHeader.value.noInvoice;
@@ -145,6 +162,7 @@ const onNoInvoiceBlur = async () => {
       id: nextItemId.value++,
     }));
     addEmptyRow();
+    invoiceLocked.value = true; // berhasil ditarik -> tidak boleh diganti
     toast.success(`Data Invoice ${invNomor} ditarik.`);
   } catch (e: any) {
     toast.error(e.response?.data?.message || "Invoice tidak ditemukan.");
@@ -220,6 +238,7 @@ const handleConfirmCancel = () => {
     };
     items.value = [];
     addEmptyRow();
+    invoiceLocked.value = false; // transaksi baru di-reset: nomor invoice bisa diketik lagi
   }
   toast.info("Inputan di-reset.");
 };
@@ -279,7 +298,7 @@ onMounted(() => {
           density="compact"
           hide-details
           :loading="isLookupLoading"
-          :readonly="isEditMode"
+          :disabled="isEditMode || invoiceLocked"
           color="primary"
           @blur="onNoInvoiceBlur"
           @keyup.enter="onNoInvoiceBlur"
@@ -315,19 +334,7 @@ onMounted(() => {
           :loading="isLookupLoading"
           placeholder="Scan lalu Enter"
           hide-details
-          class="mb-3"
           color="primary"
-        />
-        <div class="text-caption text-grey-darken-1 font-weight-bold mb-1">
-          TOTAL PEMBELIAN (HPP)
-        </div>
-        <v-text-field
-          :model-value="formatRupiah(grandTotal)"
-          readonly
-          variant="filled"
-          density="compact"
-          hide-details
-          class="total-field-highlight"
         />
       </div>
     </template>
@@ -384,6 +391,29 @@ onMounted(() => {
               @click="items = items.filter((i) => i.id !== item.id)"
             ></v-btn>
           </template>
+          <template #tfoot>
+            <tfoot v-if="items.length > 0">
+              <tr class="grand-total-row">
+                <td
+                  :colspan="spanSebelumQty"
+                  class="text-right font-weight-bold text-primary"
+                >
+                  TOTAL
+                </td>
+                <td class="text-right font-weight-bold">
+                  {{ formatNumber(totalQtyInv) }}
+                </td>
+                <td class="text-right font-weight-bold">
+                  {{ formatNumber(totalQtyTerima) }}
+                </td>
+                <td :colspan="spanHppJual"></td>
+                <td class="text-right font-weight-bold text-primary">
+                  {{ formatRupiah(grandTotal) }}
+                </td>
+                <td :colspan="spanSesudahTotal"></td>
+              </tr>
+            </tfoot>
+          </template>
           <template #bottom></template>
         </v-data-table>
       </div>
@@ -402,12 +432,6 @@ onMounted(() => {
   text-align: right;
   font-weight: bold;
   color: #1976d2;
-}
-.total-field-highlight :deep(input) {
-  color: #1976d2 !important;
-  font-weight: 900 !important;
-  font-size: 16px !important;
-  text-align: right;
 }
 .border-l-primary {
   border-left: 4px solid #1976d2 !important;
@@ -436,5 +460,15 @@ onMounted(() => {
 .desktop-table :deep(.v-table__wrapper) {
   flex-grow: 1;
   overflow-y: auto !important; /* Paksa scrollbar vertikal muncul di sini */
+}
+
+/* Baris TOTAL menempel di dasar tabel, tidak ikut tergulir */
+.grand-total-row td {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background-color: #f5f5f5 !important;
+  border-top: 2px solid #1976d2 !important;
+  height: 34px !important;
 }
 </style>

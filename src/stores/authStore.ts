@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { jwtDecode } from "jwt-decode";
 import axios from "axios";
+import { useTabsStore } from "@/stores/tabsStore";
 
 interface User {
   kode: string;
@@ -132,6 +133,7 @@ export const useAuthStore = defineStore("auth", () => {
 
   // Aksi untuk logout
   function logout() {
+    useTabsStore().reset(); // tutup & hapus semua tab (sebelum data user dihapus)
     isSessionExpired.value = false;
     token.value = null;
     user.value = null;

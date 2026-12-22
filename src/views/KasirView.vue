@@ -102,7 +102,6 @@ const masterHeaders = [
   { title: "Kd Cus", key: "KdCus", width: "100px" },
   { title: "Customer", key: "Nama", minWidth: "200px" },
   { title: "Alamat", key: "Alamat", minWidth: "250px" },
-  { title: "Kota", key: "Kota", width: "120px" },
   { title: "Telp", key: "Telp", width: "120px" },
   { title: "Diskon", key: "Diskon", align: "end" as const, width: "110px" },
   {
@@ -208,12 +207,31 @@ const executeDelete = async () => {
   }
 };
 
+// Kirim struk via WhatsApp (wa.me): nomor tujuan = tinv_hdr.inv_hp, isi pesan dari server.
+// Jendela dibuka dulu secara sinkron agar tidak diblokir pop-up blocker.
+const sendViaWhatsApp = async (nomor: string) => {
+  const win = window.open("about:blank", "_blank");
+  try {
+    const res = await api.get(`/kasir/wa/${encodeURIComponent(nomor)}`);
+    const url = `https://wa.me/${res.data.hp}?text=${encodeURIComponent(res.data.pesan)}`;
+    if (win) win.location.href = url;
+    else window.location.href = url;
+  } catch (error: any) {
+    win?.close();
+    toast.warning(
+      error.response?.data?.message || "Gagal menyiapkan pesan WhatsApp.",
+    );
+  }
+};
+
 const handlePrintSelection = (type: "a4" | "kasir" | "wa") => {
   if (!selectedInvoicePrint.value) return;
   if (type === "a4") {
     isA4PreviewVisible.value = true;
   } else if (type === "kasir") {
     isKasirPreviewVisible.value = true;
+  } else if (type === "wa") {
+    sendViaWhatsApp(selectedInvoicePrint.value);
   }
 };
 
@@ -377,7 +395,11 @@ const exportHeader = () => {
     <template #tfoot>
       <tfoot v-if="(items || []).length > 0">
         <tr class="grand-total-row">
-          <td colspan="8" class="text-right font-weight-bold text-primary">
+          <!-- kolom sebelum Diskon: 1 kolom expand + semua kolom teks di depannya -->
+          <td
+            :colspan="1 + masterHeaders.findIndex((h) => h.key === 'Diskon')"
+            class="text-right font-weight-bold text-primary"
+          >
             GRAND TOTAL
           </td>
 

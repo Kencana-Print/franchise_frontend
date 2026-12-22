@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import BankSearchModal from './lookup/BankSearchModal.vue';
+import ThousandField from './ThousandField.vue';
 import { format } from 'date-fns';
 
 const props = defineProps<{
   modelValue: boolean;
   totalInvoice: number;
+  maxPundi?: number; // tperusahaan.perush_pundiamal (zMaxPundi di Delphi)
+  // Pembayaran yang sudah tersimpan (mode Ubah); null = transaksi baru (mulai dari 0)
+  initial?: {
+    rpTunai: number;
+    rpCard: number;
+    noRek: string;
+    namaBank: string;
+    tglTransfer: string;
+  } | null;
 }>();
 
 const emit = defineEmits(['update:modelValue', 'confirm-payment']);
@@ -24,16 +34,21 @@ const showBankModal = ref(false);
 const totalBayar = computed(() => (rpTunai.value || 0) + (rpCard.value || 0));
 const totalKembaliRaw = computed(() => Math.max(0, totalBayar.value - props.totalInvoice));
 
-// Logika Pundi Amal otomatis (Mengambil 3 digit terakhir/receh)
-watch(totalKembaliRaw, (newKembali) => {
-  if (newKembali > 0) {
-    // Sesuai logika Delphi: ambil sisa ratusan (misal 1.250 -> pundi 250)
-    pundiAmal.value = newKembali % 1000;
-  } else {
-    pundiAmal.value = 0;
-  }
-});
+// Pundi Amal otomatis - sama dengan procedure kembali() di Delphi:
+//  kembali <= 0        -> 0
+//  kembali <  maxPundi -> seluruh kembali
+//  kembali >= maxPundi -> r = 3 digit terakhir kembali; r >= maxPundi ? r - maxPundi : r
+const hitungPundi = (kembali: number, maxPundi: number) => {
+  if (!(kembali > 0)) return 0;
+  if (kembali < maxPundi) return kembali;
+  const r = Number(String(Math.trunc(kembali)).slice(-3));
+  return r >= maxPundi ? r - maxPundi : r;
+};
+watch([totalKembaliRaw, () => props.maxPundi], ([kembali, max]) => {
+  pundiAmal.value = hitungPundi(kembali as number, Number(max) || 0);
+}, { immediate: true });
 
+// Netto kembali = kembali - pundi (uang yang dikembalikan ke pelanggan)
 const nettoKembali = computed(() => totalKembaliRaw.value - pundiAmal.value);
 const sisaPiutang = computed(() => Math.max(0, props.totalInvoice - totalBayar.value));
 
@@ -51,8 +66,8 @@ const handleConfirm = () => {
     noRek: noRek.value,
     noSetoran: noSetoran.value,
     tglTransfer: tglTransfer.value,
-    pundiAmal: pundiAmal.value,
-    kembalian: nettoKembali.value, // Ini yang dikirim sebagai nKembali ke backend [cite: 2026-02-02]
+    namaBank: namaBank.value,
+    pundiAmal: pundiAmal.value, // hanya informasi; server menghitung ulang
     totalBayar: totalBayar.value
   });
 };
@@ -60,12 +75,18 @@ const handleConfirm = () => {
 // Reset saat dibuka
 watch(() => props.modelValue, (val) => {
   if (val) {
-    rpTunai.value = 0;
-    rpCard.value = 0;
-    noRek.value = '';
-    namaBank.value = '';
-    pundiAmal.value = 0;
-    tglTransfer.value = format(new Date(), 'yyyy-MM-dd');
+    // Mode Ubah: tampilkan pembayaran yang sudah tersimpan; transaksi baru mulai dari 0
+    const i = props.initial;
+    rpTunai.value = i?.rpTunai ?? 0;
+    rpCard.value = i?.rpCard ?? 0;
+    noRek.value = i?.noRek ?? '';
+    namaBank.value = i?.namaBank ?? '';
+    tglTransfer.value = i?.tglTransfer || format(new Date(), 'yyyy-MM-dd');
+    // pundi dihitung ulang oleh watcher dari tunai/card (seperti kembali() di Delphi)
+    pundiAmal.value = hitungPundi(
+      Math.max(0, rpTunai.value + rpCard.value - props.totalInvoice),
+      Number(props.maxPundi) || 0,
+    );
   }
 });
 </script>
@@ -84,8 +105,8 @@ watch(() => props.modelValue, (val) => {
       <v-card-text class="pa-5">
         <div class="payment-section mb-4">
           <div class="section-label">BAYAR TUNAI</div>
-          <v-text-field v-model.number="rpTunai" type="number" variant="outlined" density="compact" hide-details
-            prefix="Rp" class="payment-input mt-1" autofocus @focus="$event.target.select()" />
+          <ThousandField v-model="rpTunai" variant="outlined" density="compact" hide-details
+            prefix="Rp" class="payment-input mt-1" autofocus />
         </div>
 
         <div class="payment-section mb-4 bg-blue-lighten-5 pa-3 rounded-lg border-blue-lighten-4 border">
@@ -101,8 +122,8 @@ watch(() => props.modelValue, (val) => {
                 hide-details />
             </v-col>
             <v-col cols="6">
-              <v-text-field v-model.number="rpCard" type="number" variant="outlined" density="compact" hide-details
-                prefix="Rp" class="payment-input" @focus="$event.target.select()" />
+              <ThousandField v-model="rpCard" variant="outlined" density="compact" hide-details
+                prefix="Rp" class="payment-input" />
             </v-col>
           </v-row>
         </div>
@@ -126,10 +147,7 @@ watch(() => props.modelValue, (val) => {
             </div>
             <div class="summary-line text-orange-darken-3 italic">
               <span>Pundi Amal (Receh)</span>
-              <div class="d-flex align-center">
-                <span class="mr-2">{{ formatCurrency(pundiAmal) }}</span>
-                <v-icon size="x-small" @click="pundiAmal = 0">mdi-close-circle</v-icon>
-              </div>
+              <span>{{ formatCurrency(pundiAmal) }}</span>
             </div>
             <div class="summary-line mt-2 pt-2 border-t font-weight-black text-success">
               <span>NETTO KEMBALI</span>

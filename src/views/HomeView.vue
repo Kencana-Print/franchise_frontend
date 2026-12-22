@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, reactive, watch } from "vue";
+import {
+  ref,
+  onMounted,
+  onUnmounted,
+  onActivated,
+  onDeactivated,
+  computed,
+  reactive,
+  watch,
+} from "vue";
 import { useAuthStore } from "@/stores/authStore";
 import { useRouter } from "vue-router";
 import logoUrl from "@/assets/logo.png";
@@ -40,7 +49,7 @@ const toast = useToast();
 const stats = ref({
   todaySales: 0,
   todayTransactions: 0,
-  lowStock: 0,
+  underStock: 0,
   totalProducts: 0,
 });
 const isLoadingStats = ref(true);
@@ -52,37 +61,9 @@ const chartFilters = reactive({
 const chartData = ref({ labels: [] as string[], datasets: [] as any[] });
 const isLoadingChart = ref(true);
 const recentTransactions = ref<any[]>([]);
-const lowStockProducts = ref<any[]>([]);
-const lowStockCount = ref(0);
 const pendingActions = ref<any[]>([]);
 const salesTargetSummary = ref({ nominal: 0, target: 0 });
 
-const quickActions = ref([
-  {
-    title: "Kasir",
-    icon: "mdi-cash-register",
-    to: "/transaksi/kasir",
-    color: "#1976D2",
-  },
-  {
-    title: "Customer",
-    icon: "mdi-account-outline",
-    to: "/daftar/customers",
-    color: "#43A047",
-  },
-  {
-    title: "Stok",
-    icon: "mdi-package-variant-closed",
-    to: "/laporan/stok",
-    color: "#FB8C00",
-  },
-  {
-    title: "Users",
-    icon: "mdi-account-group-outline",
-    to: "/tools/users",
-    color: "#8E24AA",
-  },
-]);
 
 // Formatters
 const formatCurrency = (v: number) =>
@@ -112,8 +93,6 @@ const fetchDashboardData = async () => {
     stats.value = res.data.stats;
     pendingActions.value = res.data.actions;
     recentTransactions.value = res.data.recent;
-    lowStockProducts.value = res.data.lowStock;
-    lowStockCount.value = res.data.lowStock.length;
     salesTargetSummary.value = res.data.target;
     await fetchSalesChartData();
   } catch (error) {
@@ -168,15 +147,32 @@ const fetchSalesChartData = async () => {
 // Pastikan refresh chart saat tombol Day/Week diklik
 watch(chartGroupBy, () => fetchSalesChartData());
 
-onMounted(() => {
-  if (authStore.isAuthenticated) fetchDashboardData();
+const startClock = () => {
+  clearInterval(intervalId);
   intervalId = window.setInterval(() => {
     currentTime.value = new Date().toLocaleString("id-ID", {
       dateStyle: "long",
       timeStyle: "medium",
     });
   }, 1000);
+};
+
+onMounted(() => {
+  if (authStore.isAuthenticated) fetchDashboardData();
 });
+
+// Dashboard disimpan <keep-alive> saat pindah tab: jam berhenti saat tersembunyi, dan data
+// dimuat ulang setiap kali tab Dashboard kembali aktif (aktivasi pertama sudah dimuat onMounted).
+let dashboardActivatedBefore = false;
+onActivated(() => {
+  startClock();
+  if (!dashboardActivatedBefore) {
+    dashboardActivatedBefore = true;
+    return;
+  }
+  if (authStore.isAuthenticated) fetchDashboardData();
+});
+onDeactivated(() => clearInterval(intervalId));
 onUnmounted(() => clearInterval(intervalId));
 </script>
 
@@ -263,7 +259,7 @@ onUnmounted(() => clearInterval(intervalId));
         v-for="(val, key) in {
           todaySales: { label: 'Penjualan', icon: 'mdi-cash-multiple' },
           todayTransactions: { label: 'Transaksi', icon: 'mdi-receipt' },
-          lowStock: { label: 'Stok Kritis', icon: 'mdi-alert-decagram' },
+          underStock: { label: 'Under Stock', icon: 'mdi-alert-decagram' },
           totalProducts: { label: 'Produk', icon: 'mdi-package-variant' },
         }"
         :key="key"
@@ -436,63 +432,6 @@ onUnmounted(() => clearInterval(intervalId));
           </v-card-text>
         </v-card>
 
-        <v-card class="rounded-xl elevation-2 mb-4 border-0">
-          <v-card-title
-            class="pa-3 bg-orange-lighten-5 text-orange-darken-4 text-caption font-weight-bold"
-          >
-            <v-icon class="mr-2" size="14">mdi-alert-decagram</v-icon> LIMIT
-            STOK
-          </v-card-title>
-          <v-list class="pa-0" density="compact">
-            <v-list-item
-              v-for="p in lowStockProducts.slice(0, 3)"
-              :key="p.KODE"
-              border
-            >
-              <v-list-item-title
-                class="font-weight-bold"
-                style="font-size: 10px !important"
-                >{{ p.NAMA }}</v-list-item-title
-              >
-              <template #append>
-                <v-chip
-                  color="error"
-                  size="x-small"
-                  variant="flat"
-                  class="font-weight-black"
-                  >{{ p.TOTAL }} pcs</v-chip
-                >
-              </template>
-            </v-list-item>
-          </v-list>
-          <v-btn
-            block
-            variant="text"
-            color="orange-darken-4"
-            size="small"
-            class="font-weight-bold"
-            to="/laporan/stok"
-            >LIHAT SEMUA</v-btn
-          >
-        </v-card>
-
-        <v-row dense>
-          <v-col v-for="act in quickActions" :key="act.title" cols="3">
-            <v-card
-              :to="act.to"
-              class="text-center pa-2 rounded-lg elevation-1"
-              hover
-            >
-              <v-icon :color="act.color" size="20">{{ act.icon }}</v-icon>
-              <div
-                class="mt-1 font-weight-bold text-grey-darken-2"
-                style="font-size: 9px !important"
-              >
-                {{ act.title }}
-              </div>
-            </v-card>
-          </v-col>
-        </v-row>
       </v-col>
     </v-row>
   </v-container>
@@ -524,7 +463,7 @@ onUnmounted(() => clearInterval(intervalId));
 .card-todayTransactions {
   background: linear-gradient(135deg, #01579b 0%, #039be5 100%);
 }
-.card-lowStock {
+.card-underStock {
   background: linear-gradient(135deg, #e65100 0%, #fb8c00 100%);
 }
 .card-totalProducts {

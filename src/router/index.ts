@@ -26,7 +26,9 @@ import SetoranPembayaranView from "@/views/SetoranPembayaranView.vue";
 import SetoranPembayaranFormView from "@/views/SetoranPembayaranFormView.vue";
 import LaporanStokView from "@/views/LaporanStokView.vue";
 import LaporanPenjualanView from "@/views/LaporanPenjualanView.vue";
+import LaporanParetoView from "@/views/LaporanParetoView.vue";
 import UserBrowseView from "@/views/UserBrowseView.vue";
+import IdentitasPerusahaanView from "@/views/IdentitasPerusahaanView.vue";
 import UserFormView from "@/views/UserFormView.vue";
 import MintaBarangKaosanView from "@/views/MintaBarangKaosanView.vue";
 import MintaBarangKaosanFormView from "@/views/MintaBarangKaosanFormView.vue";
@@ -334,6 +336,27 @@ const routes = [
       requiresAuth: true,
       menuId: "52",
       title: "Laporan Penjualan",
+    },
+  },
+  {
+    path: "/laporan/pareto",
+    name: "LaporanPareto",
+    component: LaporanParetoView,
+    meta: {
+      requiresAuth: true,
+      menuId: "53",
+      title: "Pareto Barang Terjual",
+    },
+  },
+  {
+    path: "/tools/perusahaan",
+    name: "Perusahaan",
+    component: IdentitasPerusahaanView,
+    meta: {
+      title: "Perusahaan",
+      layout: "DefaultLayout",
+      requiresAuth: true,
+      menuId: "3",
     },
   },
   {

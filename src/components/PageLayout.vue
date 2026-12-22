@@ -83,7 +83,13 @@ const loadingModel = computed({
 
 /* Gaya Desktop Mode */
 .desktop-mode {
-  height: calc(100vh - 48px); /* Tinggi viewport dikurangi tinggi app bar */
+  /* Tinggi = layar dikurangi app bar & footer yang sebenarnya (disisihkan v-main lewat
+     --v-layout-top / --v-layout-bottom), bukan angka tetap, agar tidak ada scroll halaman
+     maupun ruang kosong di bawah. */
+  height: calc(
+    100vh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px) -
+      var(--tab-strip-h, 0px)
+  );
   padding: 8px 12px;
   gap: 8px;
 }

@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, watch } from "vue";
+import {
+  ref,
+  onMounted,
+  onUnmounted,
+  onActivated,
+  onDeactivated,
+  nextTick,
+  watch,
+} from "vue";
 import { useForm } from "@/composables/useForm";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
@@ -231,7 +239,9 @@ const printStyles = `
   .label-pair-container-preview { display: flex; justify-content: space-between; width: 68mm; height: 15mm; page-break-after: always; }
   .preview-label-box { width: 33mm; height: 15mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 5px; text-align: center; }
   .barcode-svg { width: 28mm; height: 7mm; }
-  .label-footer-preview { display: flex; justify-content: space-between; width: 90%; font-size: 4px; }
+  .lbl-name { width: 100%; font-weight: bold; text-align: center; line-height: 1.2; min-height: 2.4em; margin-bottom: 0.4mm; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .lbl-code { width: 100%; text-align: center; font-size: 4.5px; line-height: 1.2; }
+  .lbl-price { width: 100%; text-align: center; font-size: 4.5px; font-weight: bold; line-height: 1.2; }
 `;
 
 const triggerPrint = () => {
@@ -280,10 +290,26 @@ const triggerPrint = () => {
   }
 };
 
+// F1 = buka dialog "Bantuan - Cari Data Barang" (di mana pun fokus berada, termasuk di kolom
+// "Cari Barang (F1)"). preventDefault mencegah browser membuka halaman bantuan.
+const openLookup = () => {
+  if (isLoading.value || isPrintPreviewVisible.value) return;
+  isLookupVisible.value = true;
+};
+const handleF1 = (e: KeyboardEvent) => {
+  if (e.key !== "F1") return;
+  e.preventDefault();
+  if (!isLookupVisible.value) openLookup();
+};
+
 onMounted(() => {
   if (isEditMode.value) loadData(params.nomor as string);
   else addEmptyRow();
 });
+// Pintasan F1 hanya aktif saat tab ini terlihat (halaman disimpan <keep-alive> saat pindah tab)
+onActivated(() => window.addEventListener("keydown", handleF1));
+onDeactivated(() => window.removeEventListener("keydown", handleF1));
+onUnmounted(() => window.removeEventListener("keydown", handleF1));
 
 watch(isPrintPreviewVisible, (val) => {
   if (val) setTimeout(generateBarcodesInPreview, 300);
@@ -333,7 +359,7 @@ watch(isPrintPreviewVisible, (val) => {
           prepend-inner-icon="mdi-magnify"
           hide-details
           class="bg-white"
-          @click:prepend-inner="isLookupVisible = true"
+          @click:prepend-inner="openLookup"
         />
       </div>
 
@@ -457,11 +483,9 @@ watch(isPrintPreviewVisible, (val) => {
           >
             <div v-for="j in [0, 1]" :key="j" class="preview-label-box">
               <template v-if="printPreviewData[(i - 1) * 2 + j]">
-                <div class="text-bold">
+                <!-- Nama barang: maksimal 2 baris, nama panjang menyambung ke baris bawah -->
+                <div class="lbl-name">
                   {{ printPreviewData[(i - 1) * 2 + j].nama }}
-                </div>
-                <div class="text-small">
-                  {{ printPreviewData[(i - 1) * 2 + j].ukuran }}
                 </div>
                 <svg
                   class="barcode-svg"
@@ -469,11 +493,16 @@ watch(isPrintPreviewVisible, (val) => {
                     printPreviewData[(i - 1) * 2 + j].barcode
                   "
                 ></svg>
-                <div class="label-footer-preview">
-                  <span>{{ printPreviewData[(i - 1) * 2 + j].barcode }}</span>
-                  <span class="font-weight-black">{{
-                    printPreviewData[(i - 1) * 2 + j].charga
-                  }}</span>
+                <!-- Di bawah barcode, rata tengah: "22017106 2XL" -->
+                <div class="lbl-code">
+                  {{ printPreviewData[(i - 1) * 2 + j].barcode }}
+                  {{ printPreviewData[(i - 1) * 2 + j].ukuran }}
+                </div>
+                <div
+                  v-if="printPreviewData[(i - 1) * 2 + j].charga"
+                  class="lbl-price"
+                >
+                  {{ printPreviewData[(i - 1) * 2 + j].charga }}
                 </div>
               </template>
             </div>
@@ -539,19 +568,33 @@ watch(isPrintPreviewVisible, (val) => {
   padding: 4px;
   font-size: 8px;
 }
-.label-footer-preview {
-  display: flex;
-  justify-content: space-between;
+/* Nama barang: 2 baris (wrap), lebih dari itu dipotong "…"; tinggi dicadangkan 2 baris
+   agar posisi barcode sama di semua label */
+.lbl-name {
   width: 100%;
-  font-size: 7px;
-  margin-top: 2px;
-}
-.text-bold {
   font-weight: bold;
-  white-space: nowrap;
+  text-align: center;
+  line-height: 1.2;
+  min-height: 2.4em;
+  margin-bottom: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
+}
+.lbl-code {
   width: 100%;
   text-align: center;
+  font-size: 8px;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.lbl-price {
+  width: 100%;
+  text-align: center;
+  font-size: 8px;
+  font-weight: bold;
+  line-height: 1.2;
 }
 </style>

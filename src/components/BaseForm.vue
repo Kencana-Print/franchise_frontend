@@ -146,7 +146,9 @@ const emit = defineEmits([
 }
 .form-grid-container {
   padding: 12px;
-  height: calc(100vh - 180px);
+  height: 100%; /* mengisi area konten PageLayout (bukan 100vh - angka tetap) */
+  min-height: 0;
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: 320px 1fr;
   gap: 16px;
