@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { format, subDays } from "date-fns";
+import { ref } from "vue";
+import { format, startOfMonth } from "date-fns";
 import { useRouter } from "vue-router";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
@@ -10,12 +10,13 @@ import * as XLSX from "xlsx";
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import ConfirmDeleteDialog from "@/components/dialogs/ConfirmDeleteDialog.vue";
 import { useBrowse } from "@/composables/useBrowse";
+import { watchDateRange } from "@/composables/useDateRange";
 
 const router = useRouter();
 const toast = useToast();
 
 // 1. Filter State
-const startDate = ref(format(subDays(new Date(), 6), "yyyy-MM-dd"));
+const startDate = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
 const endDate = ref(format(new Date(), "yyyy-MM-dd"));
 
 // 2. Setup Composable Logic
@@ -30,7 +31,7 @@ const browse = useBrowse({
 });
 
 // Auto-refresh jika tanggal diubah
-watch([startDate, endDate], browse.fetchData);
+watchDateRange(startDate, endDate, browse.fetchData);
 
 // 3. Setup Headers (Hapus kolom expand, BaseBrowse akan menambahkannya di kiri secara otomatis)
 const masterHeaders = [

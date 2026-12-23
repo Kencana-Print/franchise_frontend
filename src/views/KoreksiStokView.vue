@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { format, subDays } from "date-fns";
+import { ref } from "vue";
+import { format, startOfMonth } from "date-fns";
 import { useRouter } from "vue-router";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
@@ -11,13 +11,14 @@ import logoUrl from "@/assets/logo.png";
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import ConfirmDeleteDialog from "@/components/dialogs/ConfirmDeleteDialog.vue";
 import { useBrowse } from "@/composables/useBrowse";
+import { watchDateRange } from "@/composables/useDateRange";
 
 const toast = useToast();
 const router = useRouter();
 const MENU_ID = "23";
 
 // 1. Filter Periode
-const startDate = ref(format(subDays(new Date(), 6), "yyyy-MM-dd"));
+const startDate = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
 const endDate = ref(format(new Date(), "yyyy-MM-dd"));
 
 // 2. Destructure Composable
@@ -41,7 +42,7 @@ const {
   },
 });
 
-watch([startDate, endDate], fetchData);
+watchDateRange(startDate, endDate, fetchData);
 
 // 3. Setup Headers (Hapus manual data-table-expand)
 const masterHeaders = [

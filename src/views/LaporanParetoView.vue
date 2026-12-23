@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from "vue";
-import { format, subDays } from "date-fns";
+import { ref, computed, onMounted } from "vue";
+import { format, startOfMonth } from "date-fns";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
 import { useAuthStore } from "@/stores/authStore";
@@ -9,13 +9,14 @@ import { formatRupiah } from "@/utils/formatRupiah";
 
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import { useBrowse } from "@/composables/useBrowse";
+import { watchDateRange } from "@/composables/useDateRange";
 
 // Laporan > Pareto (Delphi: Pareto Barang Terjual) - menu_id 53
 const MENU_ID = "53";
 const toast = useToast();
 const authStore = useAuthStore();
 
-const filterStartDate = ref(format(subDays(new Date(), 30), "yyyy-MM-dd"));
+const filterStartDate = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
 const filterEndDate = ref(format(new Date(), "yyyy-MM-dd"));
 const filterItem = ref<number | string>(20); // jumlah item teratas (default Delphi: 20)
 const baseBrowseRef = ref<any>(null);
@@ -71,9 +72,7 @@ const rows = computed(() => baseBrowseRef.value?.filteredItems ?? items.value ??
 const total = (key: string) =>
   rows.value.reduce((s: number, r: any) => s + (Number(r[key]) || 0), 0);
 
-watch([filterStartDate, filterEndDate], () => {
-  if (filterStartDate.value && filterEndDate.value) fetchData();
-});
+watchDateRange(filterStartDate, filterEndDate, fetchData);
 
 const handleExport = () => {
   const data = rows.value;

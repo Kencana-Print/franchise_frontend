@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from "vue";
-import { format, subDays, parseISO } from "date-fns";
+import { format, startOfMonth, parseISO } from "date-fns";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
 import { useAuthStore } from "@/stores/authStore";
@@ -10,13 +10,14 @@ import { formatRupiah } from "@/utils/formatRupiah";
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import { useBrowse } from "@/composables/useBrowse";
+import { watchDateRange } from "@/composables/useDateRange";
 
 const toast = useToast();
 const authStore = useAuthStore();
 const MENU_ID = "52";
 
 // --- State ---
-const filterStartDate = ref(format(subDays(new Date(), 30), "yyyy-MM-dd"));
+const filterStartDate = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
 const filterEndDate = ref(format(new Date(), "yyyy-MM-dd"));
 const baseBrowseRef = ref<any>(null);
 
@@ -125,9 +126,8 @@ const getTotal = (key: string) => {
 };
 
 // 4. Handlers
-watch([filterStartDate, filterEndDate, selectedGroupBy], () => {
-  fetchData();
-});
+watchDateRange(filterStartDate, filterEndDate, fetchData);
+watch(selectedGroupBy, () => fetchData());
 
 const handleExport = () => {
   const dataToExport = filteredData.value || []; // <--- Tambahkan fallback di sini

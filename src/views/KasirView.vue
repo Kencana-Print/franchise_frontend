@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
-import { format, subDays } from "date-fns";
+import { ref, computed } from "vue";
+import { format, startOfMonth } from "date-fns";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
 import { useRouter } from "vue-router";
@@ -13,6 +13,7 @@ import PrintOptionModal from "@/components/PrintOptionModal.vue";
 import KasirPrintPreviewModal from "@/components/KasirPrintPreviewModal.vue";
 import InvoiceA4PrintPreviewModal from "@/components/InvoiceA4PrintPreviewModal.vue";
 import { useBrowse } from "@/composables/useBrowse";
+import { watchDateRange } from "@/composables/useDateRange";
 
 // Store & Konfigurasi
 const toast = useToast();
@@ -41,9 +42,9 @@ const {
 });
 
 // Filter Tanggal
-const startDate = ref(format(subDays(new Date(), 30), "yyyy-MM-dd"));
+const startDate = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
 const endDate = ref(format(new Date(), "yyyy-MM-dd"));
-watch([startDate, endDate], fetchData);
+watchDateRange(startDate, endDate, fetchData);
 
 // 2. Ref & State Lokal
 const baseBrowseRef = ref<any>(null); // Untuk akses search dari BaseBrowse

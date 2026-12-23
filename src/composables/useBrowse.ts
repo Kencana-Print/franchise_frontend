@@ -38,6 +38,9 @@ export function useBrowse<T = any>(options: UseBrowseOptions<T>) {
     selected.value = [];
   };
 
+  // Hanya respon permintaan TERAKHIR yang dipakai (respon lama yang telat tidak menimpa hasil baru)
+  let requestSeq = 0;
+
   const fetchData = async () => {
     if (!canView.value) {
       toast.error(
@@ -50,16 +53,19 @@ export function useBrowse<T = any>(options: UseBrowseOptions<T>) {
     isLoading.value = true;
     clearSelection(); // Reset pilihan setiap kali data disegarkan
 
+    const seq = ++requestSeq;
     try {
       const data = await options.fetchApi();
+      if (seq !== requestSeq) return;
       items.value = data;
     } catch (error: any) {
+      if (seq !== requestSeq) return;
       toast.error(
         error.response?.data?.message || "Gagal memuat data dari server.",
       );
       console.error(error);
     } finally {
-      isLoading.value = false;
+      if (seq === requestSeq) isLoading.value = false;
     }
   };
 

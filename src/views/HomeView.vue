@@ -14,7 +14,7 @@ import { useRouter } from "vue-router";
 import logoUrl from "@/assets/logo.png";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
-import { format, subDays } from "date-fns";
+import { format, startOfMonth, eachDayOfInterval, parseISO } from "date-fns";
 import { Line } from "vue-chartjs";
 import {
   Chart as ChartJS,
@@ -55,7 +55,7 @@ const stats = ref({
 const isLoadingStats = ref(true);
 const chartGroupBy = ref<"day" | "week" | "month">("day");
 const chartFilters = reactive({
-  startDate: format(subDays(new Date(), 6), "yyyy-MM-dd"),
+  startDate: format(startOfMonth(new Date()), "yyyy-MM-dd"), // tgl 1 bulan berjalan
   endDate: format(new Date(), "yyyy-MM-dd"),
 });
 const chartData = ref({ labels: [] as string[], datasets: [] as any[] });
@@ -114,11 +114,27 @@ const fetchSalesChartData = async () => {
     });
 
     // PENGAMANAN: Cek apakah data array langsung atau dibungkus object { data: [...] }
-    const dataArray = Array.isArray(res.data) ? res.data : res.data.data;
+    let dataArray: any[] = Array.isArray(res.data) ? res.data : res.data.data;
+
+    // Mode harian: server hanya mengirim hari yang ada penjualannya. Lengkapi semua tanggal
+    // (tgl 1 s/d hari ini) dengan 0 agar naik-turun per hari terlihat jujur, tidak "menyambung"
+    // melewati hari kosong.
+    if (chartGroupBy.value === "day") {
+      const byDay = new Map<string, number>(
+        dataArray.map((i: any) => [String(i.tanggal), parseFloat(i.total)]),
+      );
+      dataArray = eachDayOfInterval({
+        start: parseISO(chartFilters.startDate),
+        end: parseISO(chartFilters.endDate),
+      }).map((d) => {
+        const key = format(d, "yyyy-MM-dd");
+        return { tanggal: key, total: byDay.get(key) ?? 0 };
+      });
+    }
 
     chartData.value = {
       labels: dataArray.map((i: any) => {
-        const d = new Date(i.tanggal);
+        const d = parseISO(String(i.tanggal));
         if (chartGroupBy.value === "day") return format(d, "dd/MM");
         if (chartGroupBy.value === "week") return `Mgg-${format(d, "ww")}`;
         return format(d, "MMM yy");

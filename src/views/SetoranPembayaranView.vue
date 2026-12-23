@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
-import { format, subDays } from "date-fns";
+import { ref, computed } from "vue";
+import { format, startOfMonth } from "date-fns";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
 import { useRouter } from "vue-router";
@@ -11,6 +11,7 @@ import BaseBrowse from "@/components/BaseBrowse.vue";
 import ConfirmDeleteDialog from "@/components/dialogs/ConfirmDeleteDialog.vue";
 import SetoranPembayaranPrintModal from "@/components/SetoranPembayaranPrintModal.vue";
 import { useBrowse } from "@/composables/useBrowse";
+import { watchDateRange } from "@/composables/useDateRange";
 
 const toast = useToast();
 const router = useRouter();
@@ -38,9 +39,9 @@ const {
 });
 
 // Filter Tanggal
-const startDate = ref(format(subDays(new Date(), 30), "yyyy-MM-dd"));
+const startDate = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
 const endDate = ref(format(new Date(), "yyyy-MM-dd"));
-watch([startDate, endDate], fetchData);
+watchDateRange(startDate, endDate, fetchData);
 
 // 2. Ref & State Lokal
 const detailsData = ref<Record<string, any[]>>({});

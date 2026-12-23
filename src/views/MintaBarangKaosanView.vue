@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { format } from "date-fns";
+import { format, startOfMonth } from "date-fns";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
 import { useRouter } from "vue-router";
@@ -16,7 +16,7 @@ const router = useRouter();
 const authStore = useAuthStore();
 
 // State Browse
-const filterDateStart = ref(format(new Date(), "yyyy-MM-dd"));
+const filterDateStart = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
 const filterDateEnd = ref(format(new Date(), "yyyy-MM-dd"));
 const items = ref<any[]>([]);
 const search = ref("");
