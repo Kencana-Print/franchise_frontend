@@ -2,14 +2,11 @@
 import { ref, computed, watch } from "vue";
 import { format } from "date-fns";
 import api from "@/services/api";
-import { useToast } from "vue-toastification";
-import * as XLSX from "xlsx";
 
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import { useBrowse } from "@/composables/useBrowse";
 
-const toast = useToast();
 const MENU_ID = "51";
 
 // 1. Filter State (Specific for Laporan)
@@ -91,21 +88,6 @@ const filteredData = computed(() => {
 
 // 6. Helper Methods
 
-const handleExport = () => {
-  const currentItems = items.value || []; // <--- Tambahkan fallback
-  const dataToExport = filteredData.value || []; // <--- Tambahkan fallback
-
-  if (currentItems.length === 0) return toast.warning("Data kosong.");
-
-  const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Laporan Stok");
-  XLSX.writeFile(
-    workbook,
-    `Stok_${filterTanggal.value}.xlsx`,
-  );
-};
-
 const formatStok = (val: any) => {
   const num = parseFloat(val);
   if (isNaN(num) || num === 0) return "-";
@@ -142,7 +124,6 @@ const getTotal = (key: string) => {
     :hide-checkbox="true"
     :row-props-fn="getRowClass"
     @refresh="fetchData"
-    @export="handleExport"
     class="stok-laporan-wrapper"
   >
     <template #filter-left>

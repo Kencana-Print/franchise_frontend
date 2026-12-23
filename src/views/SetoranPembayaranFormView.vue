@@ -87,6 +87,7 @@ const sisaSetoran = computed(() =>
 // 4. API Calls
 const fetchCustomer = async () => {
   if (!formHeader.value.sh_cus_kode) return;
+  if (showCusModal.value) return; // fokus pindah ke dialog Bantuan (F1), bukan selesai mengetik
   try {
     const res = await api.get(`/customer/${formHeader.value.sh_cus_kode}`);
     formHeader.value.cus_nama = res.data.cus_nama;
@@ -371,7 +372,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleF2));
             hide-details
             variant="outlined"
             color="primary"
-            @keyup.f1="showCusModal = true"
+            @keydown.f1.prevent="showCusModal = true"
             @blur="fetchCustomer"
             class="bg-white"
           />
@@ -434,7 +435,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleF2));
               hide-details
               variant="outlined"
               color="primary"
-              @keyup.f1="showBankModal = true"
+              @keydown.f1.prevent="showBankModal = true"
               bg-color="white"
             />
             <v-btn

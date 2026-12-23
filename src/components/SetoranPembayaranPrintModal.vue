@@ -108,7 +108,7 @@ const triggerPrint = () => {
         <v-progress-circular v-if="isPrinting" indeterminate color="primary"></v-progress-circular>
 
         <div v-else-if="printData" id="print-area-setoran" class="bg-white elevation-2 print-wrapper">
-          <div v-for="copy in [1, 2]" :key="copy" class="receipt-section">
+          <div class="receipt-section">
             <div class="company-header">
               <img :src="logoUrl" class="header-logo" />
               <div>
@@ -191,7 +191,6 @@ const triggerPrint = () => {
               </div>
             </div>
 
-            <div v-if="copy === 1" style="border-bottom: 1px dashed #ccc; margin-top: 30mm; margin-bottom: 20mm;"></div>
           </div>
         </div>
       </v-card-text>

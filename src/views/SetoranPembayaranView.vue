@@ -193,7 +193,6 @@ const confirmDelete = async () => {
     @add="handleAdd"
     @edit="handleEdit"
     @delete="handleDeleteClick"
-    @export="() => toast.info('Fitur export sedang disiapkan.')"
   >
     <template #filter-right-prepend>
       <v-text-field
@@ -254,12 +253,8 @@ const confirmDelete = async () => {
       </v-btn>
     </template>
 
-    <template #[`item.Tanggal`]="{ item }">
-      {{
-        item.raw?.Tanggal
-          ? format(new Date(item.raw.Tanggal), "dd/MM/yyyy")
-          : "-"
-      }}
+    <template #[`item.Tanggal`]="{ value }">
+      {{ value ? format(new Date(value), "dd/MM/yyyy") : "-" }}
     </template>
 
     <template #[`item.Nominal`]="{ value }">{{ formatRupiah(value) }}</template>

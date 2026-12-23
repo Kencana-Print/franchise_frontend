@@ -112,16 +112,7 @@ const executeDelete = async () => {
 };
 
 // --- Export Logic ---
-const exportHeader = () => {
-  // Tambahkan fallback || [] di sini
-  const dataToExport = browse.items.value || [];
-
-  const ws = XLSX.utils.json_to_sheet(dataToExport);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Header Pembelian");
-  XLSX.writeFile(wb, "Export_Pembelian_Header.xlsx");
-};
-
+const baseBrowseRef = ref<any>(null);
 const exportDetail = () => {
   // FIX: Gunakan browse.selected.value[0]
   const sel = browse.selected.value[0];
@@ -141,6 +132,7 @@ const exportDetail = () => {
 
 <template>
   <BaseBrowse
+    ref="baseBrowseRef"
     v-model:selected="browse.selected.value"
     title="Browse Pembelian"
     menu-id="22"
@@ -202,7 +194,7 @@ const exportDetail = () => {
           >
         </template>
         <v-list density="compact">
-          <v-list-item @click="exportHeader"
+          <v-list-item @click="baseBrowseRef?.exportExcel('Pembelian')"
             ><v-list-item-title>Export Header</v-list-item-title></v-list-item
           >
           <v-list-item

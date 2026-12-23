@@ -2,9 +2,7 @@
 import { ref, computed, onMounted } from "vue";
 import { format, startOfMonth } from "date-fns";
 import api from "@/services/api";
-import { useToast } from "vue-toastification";
 import { useAuthStore } from "@/stores/authStore";
-import * as XLSX from "xlsx";
 import { formatRupiah } from "@/utils/formatRupiah";
 
 import BaseBrowse from "@/components/BaseBrowse.vue";
@@ -13,7 +11,6 @@ import { watchDateRange } from "@/composables/useDateRange";
 
 // Laporan > Pareto (Delphi: Pareto Barang Terjual) - menu_id 53
 const MENU_ID = "53";
-const toast = useToast();
 const authStore = useAuthStore();
 
 const filterStartDate = ref(format(startOfMonth(new Date()), "yyyy-MM-dd"));
@@ -74,18 +71,6 @@ const total = (key: string) =>
 
 watchDateRange(filterStartDate, filterEndDate, fetchData);
 
-const handleExport = () => {
-  const data = rows.value;
-  if (!data.length) return toast.warning("Tidak ada data untuk diekspor.");
-  const ws = XLSX.utils.json_to_sheet(data);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Pareto");
-  XLSX.writeFile(
-    wb,
-    `Pareto_${filterStartDate.value}_sd_${filterEndDate.value}.xlsx`,
-  );
-};
-
 onMounted(() => {
   if (authStore.can(MENU_ID, "view")) fetchData();
 });
@@ -104,7 +89,6 @@ onMounted(() => {
     :is-loading="isLoading"
     :can-export="true"
     @refresh="fetchData"
-    @export="handleExport"
   >
     <template #filter-left>
       <div class="d-flex align-center flex-wrap ga-2">

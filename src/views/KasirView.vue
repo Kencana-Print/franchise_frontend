@@ -4,7 +4,6 @@ import { format, startOfMonth } from "date-fns";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
 import { useRouter } from "vue-router";
-import * as XLSX from "xlsx";
 import { formatRupiah } from "@/utils/formatRupiah";
 
 // Components & Composables
@@ -236,19 +235,6 @@ const handlePrintSelection = (type: "a4" | "kasir" | "wa") => {
   }
 };
 
-const exportHeader = () => {
-  // Ambil data dengan fallback || []
-  const currentItems = items.value || [];
-  const currentFiltered = filteredData.value || [];
-
-  if (currentItems.length === 0)
-    return toast.warning("Tidak ada data untuk diekspor.");
-
-  const worksheet = XLSX.utils.json_to_sheet(currentFiltered);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Invoice");
-  XLSX.writeFile(workbook, "Export_Invoice_Header.xlsx");
-};
 </script>
 
 <template>
@@ -334,7 +320,7 @@ const exportHeader = () => {
           >
         </template>
         <v-list density="compact">
-          <v-list-item @click="exportHeader"
+          <v-list-item @click="baseBrowseRef?.exportExcel('Invoice Kasir')"
             ><v-list-item-title>Export Header</v-list-item-title></v-list-item
           >
         </v-list>

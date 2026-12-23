@@ -4,7 +4,6 @@ import { format, startOfMonth } from "date-fns";
 import { useRouter } from "vue-router";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
-import * as XLSX from "xlsx";
 
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
@@ -103,24 +102,6 @@ const executeDelete = async () => {
   }
 };
 
-const exportData = () => {
-  // Berikan fallback array kosong jika undefined
-  const currentItems = browse.items.value || [];
-
-  if (currentItems.length === 0)
-    return toast.info("Tidak ada data untuk diexport.");
-
-  const dataToExport = currentItems.map((h: any) => ({
-    Nomor: h.Nomor,
-    Tanggal: h.Tanggal,
-    "Dibuat Oleh": h.Created,
-  }));
-
-  const ws = XLSX.utils.json_to_sheet(dataToExport);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "HeadersBarcode");
-  XLSX.writeFile(wb, "CetakBarcode_Headers.xlsx");
-};
 </script>
 
 <template>
@@ -146,7 +127,6 @@ const exportData = () => {
     @add="handleAdd"
     @edit="handleEdit"
     @delete="confirmDelete"
-    @export="exportData"
   >
     <template #filter-right-prepend>
       <div class="d-flex align-center mr-4">

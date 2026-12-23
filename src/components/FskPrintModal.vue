@@ -33,11 +33,49 @@ const fetchData = async () => {
   } finally { isLoading.value = false; }
 };
 
+// Satu CSS untuk pratinjau DAN cetak, supaya tampilannya sama persis.
+const fskCss = `
+  .fsk-doc { font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.35; color: #000; }
+  .fsk-doc * { box-sizing: border-box; }
+  .fsk-doc .head { display: flex; align-items: center; gap: 12px; }
+  .fsk-doc .head img { height: 42px; width: auto; }
+  .fsk-doc .head .co { flex: 1; }
+  .fsk-doc .head .co .nm { font-size: 13px; font-weight: bold; text-transform: uppercase; }
+  .fsk-doc .head .co .sub { font-size: 10px; color: #333; }
+  .fsk-doc .head .created { font-size: 10px; color: #333; text-align: right; align-self: flex-end; }
+  .fsk-doc .title { margin: 10px 0 8px; padding: 5px 0; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000;
+    text-align: center; font-size: 14px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+  .fsk-doc .meta { display: flex; gap: 40px; margin-bottom: 8px; }
+  .fsk-doc .meta .row { display: flex; }
+  .fsk-doc .meta .lbl { width: 90px; }
+  .fsk-doc .meta .val { font-weight: bold; }
+  .fsk-doc table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .fsk-doc table.grid th, .fsk-doc table.grid td { border: 1px solid #000; padding: 4px 6px; overflow: hidden; }
+  .fsk-doc table.grid th { background: #e8e8e8; font-weight: bold; text-transform: uppercase; font-size: 10px; text-align: center;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fsk-doc table.grid thead { display: table-header-group; }
+  .fsk-doc table.grid tr { break-inside: avoid; page-break-inside: avoid; }
+  .fsk-doc table.grid tfoot td { background: #f2f2f2; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fsk-doc .c { text-align: center; }
+  .fsk-doc .r { text-align: right; }
+  .fsk-doc .up { text-transform: uppercase; }
+  .fsk-doc .bottom { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 16px;
+    break-inside: avoid; page-break-inside: avoid; }
+  .fsk-doc table.sum { width: 300px; border-collapse: collapse; }
+  .fsk-doc table.sum td { border: 1px solid #000; padding: 4px 8px; }
+  .fsk-doc table.sum tr.tot td { background: #f2f2f2; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fsk-doc .sigs { display: flex; gap: 28px; }
+  .fsk-doc .sig { width: 150px; text-align: center; }
+  .fsk-doc .sig .sp { height: 48px; }
+  .fsk-doc .sig .nm { border-top: 1px solid #000; padding-top: 3px; font-weight: bold; min-height: 16px; }
+  .fsk-doc .sig .role { font-size: 9px; color: #333; }
+`;
+
 const triggerPrint = () => {
   const content = document.getElementById("fsk-print-area");
   if (!content) return;
   const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed"; iframe.style.width = "0"; iframe.style.height = "0";
+  iframe.style.position = "fixed"; iframe.style.width = "0"; iframe.style.height = "0"; iframe.style.border = "0";
   document.body.appendChild(iframe);
   const doc = iframe.contentDocument || iframe.contentWindow?.document;
   if (!doc) return;
@@ -47,29 +85,9 @@ const triggerPrint = () => {
     <html>
       <head>
         <style>
-          @page { size: A4 landscape; margin: 8mm; }
-          body { font-family: 'Arial', sans-serif; font-size: 11px; color: black; margin: 0; padding: 0; }
-          .text-center { text-align: center; }
-          .text-right { text-align: right; }
-          .font-bold { font-weight: bold; }
-          .text-uppercase { text-transform: uppercase; }
-
-          .logo-img { height: 35px; width: auto; margin-right: 12px; }
-          .header-table { width: 100%; border: none !important; margin-bottom: 10px; }
-          .header-table td { border: none !important; padding: 0; vertical-align: top; }
-          .title-area { border-top: 1px solid black; border-bottom: 1px solid black; padding: 5px 0; margin: 10px 0; }
-
-          /* Tabel Utama & Summary Box */
-          table { width: 100%; border-collapse: collapse; font-size: 11px; }
-          th, td { border: 1px solid black; padding: 3px 5px; }
-          .no-border, .no-border td { border: none !important; padding: 1px 0; }
-
-          /* Footer Layout */
-          .footer-layout-table { width: 100%; border: none !important; margin-top: 15px; }
-          .footer-layout-table td { border: none !important; padding: 0; vertical-align: top; }
-
-          .sig-item { text-align: center; width: 130px; display: inline-block; margin-left: 20px; }
-          .sig-space { height: 45px; }
+          @page { size: A4 landscape; margin: 10mm; }
+          html, body { margin: 0; padding: 0; }
+          ${fskCss}
         </style>
       </head>
       <body>${content.innerHTML}</body>
@@ -97,110 +115,101 @@ watch(() => props.modelValue, (v) => { if (v) fetchData(); });
       </v-toolbar>
 
       <v-card-text class="pa-4 bg-grey-lighten-3 overflow-y-auto" style="max-height: 85vh;">
-        <div v-if="printData" id="fsk-print-area" class="bg-white pa-8 mx-auto fsk-print-body" style="width: 1000px;">
+        <v-progress-circular v-if="isLoading" indeterminate color="primary" class="d-block mx-auto my-6"></v-progress-circular>
+        <component :is="'style'">{{ fskCss }}</component>
 
-          <table class="header-table no-border">
-            <tr>
-              <td width="50"><img :src="Logo" class="logo-img" /></td>
-              <td>
-                <div class="font-bold text-uppercase" style="font-size: 12px;">{{ printData.perusahaan.perush_nama }}
-                </div>
-                <div style="font-size: 10px;">{{ printData.perusahaan.perush_alamat }}</div>
-                <div style="font-size: 10px;">WA: {{ printData.perusahaan.perush_telp }}</div>
-              </td>
-              <td class="text-right" style="font-size: 10px; vertical-align: bottom;">
-                Created: {{ printData.header.created_at }}
-              </td>
-            </tr>
-          </table>
+        <div v-if="printData && !isLoading" id="fsk-print-area" class="fsk-doc bg-white elevation-2 mx-auto" style="width: 1000px; padding: 28px 32px;">
 
-          <div class="title-area">
-            <div class="font-bold text-uppercase" style="font-size: 13px;">Form Setoran Kasir</div>
+          <div class="head">
+            <img :src="Logo" alt="Logo" />
+            <div class="co">
+              <div class="nm">{{ printData.perusahaan.perush_nama }}</div>
+              <div class="sub">{{ printData.perusahaan.perush_alamat }}</div>
+              <div class="sub">WA: {{ printData.perusahaan.perush_telp }}</div>
+            </div>
+            <div class="created">Dibuat: {{ printData.header.created_at }}</div>
           </div>
 
-          <table class="no-border mb-2" style="width: auto;">
-            <tr>
-              <td width="100">Nomor Setoran</td>
-              <td width="10">:</td>
-              <td class="font-bold">{{ printData.header.fsk_nomor }}</td>
-            </tr>
-            <tr>
-              <td>Tanggal Setor</td>
-              <td>:</td>
-              <td>{{ printData.header.fsk_tanggal }}</td>
-            </tr>
-          </table>
+          <div class="title">Form Setoran Kasir</div>
 
-          <table class="mb-4">
+          <div class="meta">
+            <div class="row"><span class="lbl">Nomor Setoran</span><span>:&nbsp;</span><span class="val">{{ printData.header.fsk_nomor }}</span></div>
+            <div class="row"><span class="lbl">Tanggal Setor</span><span>:&nbsp;</span><span class="val">{{ printData.header.fsk_tanggal }}</span></div>
+          </div>
+
+          <table class="grid">
+            <colgroup>
+              <col style="width: 38px" />
+              <col style="width: 90px" />
+              <col style="width: 105px" />
+              <col style="width: 80px" />
+              <col />
+              <col style="width: 150px" />
+              <col style="width: 120px" />
+            </colgroup>
             <thead>
-              <tr style="background-color: #f2f2f2;">
-                <th width="30">No</th>
-                <th class="text-left">JENIS</th>
-                <th width="100">TGL TRANSFER</th>
-                <th width="80">KDCUS</th>
-                <th class="text-left">NAMA CUSTOMER</th>
-                <th width="150">INVOICE</th>
-                <th width="110" class="text-right">NOMINAL</th>
+              <tr>
+                <th>No</th>
+                <th>Jenis</th>
+                <th>Tgl Transfer</th>
+                <th>KdCus</th>
+                <th>Nama Customer</th>
+                <th>Invoice</th>
+                <th>Nominal</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(d, i) in printData.detail1" :key="i">
-                <td class="text-center">{{ Number(i) + 1 }}.</td>
+                <td class="c">{{ Number(i) + 1 }}</td>
                 <td>{{ d.jenis }}</td>
-                <td class="text-center">{{ d.tgl_trf || '' }}</td>
-                <td class="text-center">{{ d.kdcus }}</td>
+                <td class="c">{{ d.tgl_trf || '' }}</td>
+                <td class="c">{{ d.kdcus }}</td>
                 <td>{{ d.nmcus }}</td>
                 <td>{{ d.inv }}</td>
-                <td class="text-right">{{ formatRupiah(d.nominal) }}</td>
+                <td class="r">{{ formatRupiah(d.nominal) }}</td>
               </tr>
             </tbody>
             <tfoot>
-              <tr class="font-bold">
-                <td colspan="6" class="text-right">Total Setoran</td>
-                <td class="text-right">{{ formatRupiah(totalDetail1) }}</td>
+              <tr>
+                <td colspan="6" class="r">TOTAL SETORAN</td>
+                <td class="r">{{ formatRupiah(totalDetail1) }}</td>
               </tr>
             </tfoot>
           </table>
 
-          <table class="footer-layout-table no-border">
-            <tr>
-              <td width="320">
-                <table style="width: 100%; border: 1px solid black;">
-                  <tr class="font-bold">
-                    <td style="border: 1px solid black; text-align: center;">Total Setoran</td>
-                    <td style="border: 1px solid black; text-align: right;" width="110">{{ formatRupiah(totalDetail1) }}
-                    </td>
-                  </tr>
-                  <tr v-for="r in printData.detail2" :key="r.jenis">
-                    <td class="text-uppercase" style="border: 1px solid black;">{{ r.jenis }}</td>
-                    <td class="text-right" width="110" style="border: 1px solid black;">{{ formatRupiah(r.nominal) }}
-                    </td>
-                  </tr>
-                </table>
-              </td>
+          <div class="bottom">
+            <table class="sum">
+              <tr class="tot">
+                <td>Total Setoran</td>
+                <td class="r" style="width: 110px">{{ formatRupiah(totalDetail1) }}</td>
+              </tr>
+              <tr v-for="r in printData.detail2" :key="r.jenis">
+                <td class="up">{{ r.jenis }}</td>
+                <td class="r">{{ formatRupiah(r.nominal) }}</td>
+              </tr>
+            </table>
 
-              <td class="text-right">
-                <div class="sig-item">
-                  <div>Kasir,</div>
-                  <div class="sig-space"></div>
-                  <div>( <strong>{{ printData.header.fsk_kasir }}</strong> )</div>
-                  <div style="font-size: 9px;">Sales Counter</div>
-                </div>
-                <div class="sig-item">
-                  <div>Mengetahui,</div>
-                  <div class="sig-space"></div>
-                  <div>( .................... )</div>
-                  <div style="font-size: 9px;">Ka. TOKO</div>
-                </div>
-                <div class="sig-item">
-                  <div>Diterima,</div>
-                  <div class="sig-space"></div>
-                  <div>( .................... )</div>
-                  <div style="font-size: 9px;">Finance</div>
-                </div>
-              </td>
-            </tr>
-          </table>
+            <div class="sigs">
+              <div class="sig">
+                <div>Kasir,</div>
+                <div class="sp"></div>
+                <div class="nm">{{ printData.header.fsk_kasir }}</div>
+                <div class="role">Sales Counter</div>
+              </div>
+              <div class="sig">
+                <div>Mengetahui,</div>
+                <div class="sp"></div>
+                <div class="nm">&nbsp;</div>
+                <div class="role">Ka. TOKO</div>
+              </div>
+              <div class="sig">
+                <div>Diterima,</div>
+                <div class="sp"></div>
+                <div class="nm">&nbsp;</div>
+                <div class="role">Finance</div>
+              </div>
+            </div>
+          </div>
 
         </div>
       </v-card-text>
@@ -216,37 +225,3 @@ watch(() => props.modelValue, (v) => { if (v) fetchData(); });
     </v-card>
   </v-dialog>
 </template>
-
-<style scoped>
-.fsk-print-body,
-.fsk-print-body :deep(*) {
-  font-family: 'Arial', sans-serif !important;
-  font-size: 11px !important;
-  color: black !important;
-  line-height: 1.2 !important;
-}
-
-.logo-img {
-  height: 35px;
-  width: auto;
-}
-
-table {
-  border: 1px solid #000;
-}
-
-th,
-td {
-  border: 1px solid black;
-  padding: 4px 6px;
-}
-
-.no-border,
-.no-border :deep(td) {
-  border: none !important;
-}
-
-.sig-space {
-  height: 45px;
-}
-</style>

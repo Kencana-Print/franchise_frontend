@@ -2,9 +2,7 @@
 import { ref, onMounted, computed, watch } from "vue";
 import { format, startOfMonth, parseISO } from "date-fns";
 import api from "@/services/api";
-import { useToast } from "vue-toastification";
 import { useAuthStore } from "@/stores/authStore";
-import * as XLSX from "xlsx";
 import { formatRupiah } from "@/utils/formatRupiah";
 
 // Components & Composables
@@ -12,7 +10,6 @@ import BaseBrowse from "@/components/BaseBrowse.vue";
 import { useBrowse } from "@/composables/useBrowse";
 import { watchDateRange } from "@/composables/useDateRange";
 
-const toast = useToast();
 const authStore = useAuthStore();
 const MENU_ID = "52";
 
@@ -129,18 +126,6 @@ const getTotal = (key: string) => {
 watchDateRange(filterStartDate, filterEndDate, fetchData);
 watch(selectedGroupBy, () => fetchData());
 
-const handleExport = () => {
-  const dataToExport = filteredData.value || []; // <--- Tambahkan fallback di sini
-
-  if (dataToExport.length === 0)
-    return toast.warning("Tidak ada data untuk diekspor.");
-
-  const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Laporan");
-  XLSX.writeFile(workbook, `Laporan_Penjualan_${selectedGroupBy.value}.xlsx`);
-};
-
 onMounted(() => {
   if (authStore.can(MENU_ID, "view")) fetchData();
 });
@@ -163,7 +148,6 @@ onMounted(() => {
     :can-export="true"
     :hide-checkbox="true"
     @refresh="fetchData"
-    @export="handleExport"
   >
     <template #filter-left>
       <div class="d-flex flex-column w-100 ga-2">

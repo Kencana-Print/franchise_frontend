@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import api from "@/services/api";
-import { useToast } from "vue-toastification";
-import * as XLSX from "xlsx";
 
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import StandarStokFormDialog from "@/components/dialogs/StandarStokFormDialog.vue"; // Import Dialog
 import { useBrowse } from "@/composables/useBrowse";
 
-const toast = useToast();
 const MENU_ID = "24";
 
 // 1. Setup Composable Logic
@@ -54,30 +51,7 @@ const openEdit = () => {
 };
 
 // 4. Export & Formatting
-const exportToExcel = () => {
-  // 1. Kasih fallback array kosong di sini
-  const currentItems = items.value || [];
-
-  if (currentItems.length === 0)
-    return toast.warning("Tidak ada data untuk diekspor.");
-
-  // 2. Gunakan currentItems untuk di-map
-  const dataToExport = currentItems.map((i: any) => ({
-    Barcode: i.Barcode,
-    "Nama Barang": i.Nama,
-    Ukuran: i.Ukuran,
-    "Min Buffer": i.MinBuffer,
-    "Max Buffer": i.MaxBuffer,
-    "Stok Saat Ini": i.Stok,
-    Status: i.Stok < i.MinBuffer ? "RE-STOCK" : "AMAN",
-  }));
-
-  const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Standar Stok");
-  XLSX.writeFile(workbook, "Standar_Stok_Report.xlsx");
-};
-
+const baseBrowseRef = ref<any>(null);
 const formatNumber = (v: number | null | undefined) =>
   new Intl.NumberFormat("id-ID").format(v || 0);
 
@@ -93,6 +67,7 @@ const getRowTextColor = (data: any) => {
 
 <template>
   <BaseBrowse
+    ref="baseBrowseRef"
     v-model:selected="selected"
     item-value="Barcode"
     title="Standar Stok (Buffer)"
@@ -133,7 +108,7 @@ const getRowTextColor = (data: any) => {
       <v-btn
         size="small"
         color="green"
-        @click="exportToExcel"
+        @click="baseBrowseRef?.exportExcel('Standar Stok')"
         prepend-icon="mdi-file-excel"
         class="ml-2"
       >

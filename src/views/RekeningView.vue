@@ -2,7 +2,6 @@
 import { ref } from "vue";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
-import * as XLSX from "xlsx";
 
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
@@ -78,16 +77,6 @@ const executeDelete = async () => {
   }
 };
 
-const exportData = () => {
-  const currentItems = browse.items.value || []; // <--- Tambahkan fallback di sini
-
-  if (currentItems.length === 0) return toast.warning("Tidak ada data.");
-
-  const ws = XLSX.utils.json_to_sheet(currentItems); // <--- Gunakan currentItems
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Rekening");
-  XLSX.writeFile(wb, "Daftar_Rekening_Bank.xlsx");
-};
 </script>
 
 <template>
@@ -108,7 +97,6 @@ const exportData = () => {
     @add="handleAdd"
     @edit="handleEdit"
     @delete="confirmDelete"
-    @export="exportData"
   >
     <template #[`item.actions`]="{ item }">
       <v-icon

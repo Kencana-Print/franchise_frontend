@@ -99,10 +99,6 @@ const handlePrintGlobal = (selected: any[]) => {
   showPrintModal.value = true;
 };
 
-const handleExport = () => {
-  toast.info("Fitur Export Excel akan segera hadir!");
-};
-
 const handleUpdateExpanded = async (newVal: any[]) => {
   expandedRows.value = newVal;
 
@@ -151,7 +147,6 @@ onMounted(() => {
     @add="handleAdd"
     @edit="handleEditGlobal"
     @delete="handleDeleteGlobal"
-    @export="handleExport"
   >
     <template #filter-left>
       <v-text-field

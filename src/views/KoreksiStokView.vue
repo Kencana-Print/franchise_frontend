@@ -181,18 +181,9 @@ const formatCurrency = (v: number) =>
     minimumFractionDigits: 0,
   }).format(v || 0);
 
+const baseBrowseRef = ref<any>(null);
 const formatNumber = (v: number) =>
   new Intl.NumberFormat("id-ID").format(v || 0);
-
-const exportHeader = () => {
-  // Tambahkan fallback || [] di sini
-  const dataToExport = items.value || [];
-
-  const ws = XLSX.utils.json_to_sheet(dataToExport);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Header Koreksi");
-  XLSX.writeFile(wb, "Export_Koreksi_Header.xlsx");
-};
 
 const exportDetail = () => {
   if (!selectedItem.value || !detailsData.value[selectedItem.value.Nomor])
@@ -210,6 +201,7 @@ const exportDetail = () => {
 
 <template>
   <BaseBrowse
+    ref="baseBrowseRef"
     v-model:selected="selected"
     title="Browse Koreksi Stok"
     menu-id="23"
@@ -281,7 +273,7 @@ const exportDetail = () => {
           >
         </template>
         <v-list density="compact">
-          <v-list-item @click="exportHeader"
+          <v-list-item @click="baseBrowseRef?.exportExcel('Koreksi Stok')"
             ><v-list-item-title>Export Header</v-list-item-title></v-list-item
           >
           <v-list-item @click="exportDetail" :disabled="!isSingleSelected"

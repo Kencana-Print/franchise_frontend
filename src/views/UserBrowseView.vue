@@ -3,7 +3,6 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
-import * as XLSX from "xlsx";
 
 // Components & Composables
 import BaseBrowse from "@/components/BaseBrowse.vue";
@@ -41,19 +40,6 @@ const getRowProps = (data: any) => {
 // 4. Navigasi & Aksi
 const handleAdd = () => router.push("/tools/users/baru");
 const handleEdit = (item: any) => router.push(`/tools/users/ubah/${item.Kode}`);
-
-const handleExport = () => {
-  // Tambahkan fallback array kosong di sini
-  const currentItems = items.value || [];
-
-  if (currentItems.length === 0) return toast.warning("Data kosong.");
-
-  // Gunakan currentItems yang sudah dijamin Array
-  const worksheet = XLSX.utils.json_to_sheet(currentItems);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Data User");
-  XLSX.writeFile(workbook, "Master_User.xlsx");
-};
 
 // 5. State & Logika Delete
 const showDeleteDialog = ref(false);
@@ -104,7 +90,6 @@ const executeDelete = async () => {
     @add="handleAdd"
     @edit="handleEdit"
     @delete="handleDeleteClick"
-    @export="handleExport"
   >
     <template #filter-right>
       <div class="d-flex align-center">

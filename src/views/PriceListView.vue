@@ -2,7 +2,6 @@
 import { ref } from "vue";
 import api from "@/services/api";
 import { useToast } from "vue-toastification";
-import * as XLSX from "xlsx";
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import { useBrowse } from "@/composables/useBrowse";
 import PriceUpdateDialog from "@/components/dialogs/PriceUpdateDialog.vue";
@@ -77,28 +76,6 @@ const handleViewHistory = async (item: any) => {
   }
 };
 
-const exportData = () => {
-  // 1. Berikan fallback array kosong
-  const currentItems = browse.items.value || [];
-
-  if (currentItems.length === 0) return toast.info("Tidak ada data.");
-
-  // 2. Gunakan currentItems untuk mapping
-  const dataToExport = currentItems.map((p: any) => ({
-    Kode: p.Kode,
-    Barcode: p.Barcode,
-    "Nama Barang": p.Nama,
-    Ukuran: p.Ukuran,
-    HPP: p.Hpp,
-    "Harga Jual": p.Harga,
-    Laba: p.Laba,
-  }));
-
-  const ws = XLSX.utils.json_to_sheet(dataToExport);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "PriceList");
-  XLSX.writeFile(wb, "PriceList.xlsx");
-};
 </script>
 
 <template>
@@ -116,7 +93,6 @@ const exportData = () => {
     :can-export="browse.canExport.value"
     @refresh="browse.fetchData"
     @edit="handleEdit"
-    @export="exportData"
   >
     <template #[`item.Hpp`]="{ value }">{{ formatCurrency(value) }}</template>
     <template #[`item.Harga`]="{ value }"

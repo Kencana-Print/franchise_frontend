@@ -9,6 +9,8 @@ import {
   onBeforeUnmount,
 } from "vue";
 import { useRouter } from "vue-router";
+import { format } from "date-fns";
+import { useToast } from "vue-toastification";
 import { useTabsStore } from "@/stores/tabsStore";
 import PageLayout from "@/components/PageLayout.vue";
 
@@ -34,6 +36,8 @@ const props = withDefaults(
     selected?: any[];
     loadingDetails?: Set<string>;
     fixedLayout?: boolean;
+    /** Nama dasar file Excel hasil Export (default: judul browse) */
+    exportName?: string;
   }>(),
   {
     icon: "mdi-table",
@@ -59,7 +63,6 @@ const emit = defineEmits([
   "add",
   "edit",
   "delete",
-  "export",
   "row-click",
   "update:expanded",
   "update:selected",
@@ -267,6 +270,97 @@ watch(filteredItems, (list) => {
     internalSelected.value = [];
 });
 
+// 6b. Export Excel ───────────────────────────────────────────────────────
+// Kolom = kolom yang tampil di browse (judul header yang sama), baris = baris yang tampil:
+// sudah melewati filter kolom + kotak pencarian, dengan urutan sortir yang sedang aktif.
+const toast = useToast();
+const sortBy = ref<{ key: string; order?: "asc" | "desc" | boolean }[]>([]);
+
+const exportColumns = computed(() =>
+  props.headers.filter(
+    (h: any) => isDataCol(h.key) && h.key !== "actions" && h.title,
+  ),
+);
+
+const exportRows = computed(() => {
+  let rows = filteredItems.value;
+  const term = search.value.trim().toLowerCase();
+  if (term) {
+    rows = rows.filter((item: any) =>
+      exportColumns.value.some((h: any) =>
+        String(item[h.key] ?? "")
+          .toLowerCase()
+          .includes(term),
+      ),
+    );
+  }
+  const sort = sortBy.value[0];
+  if (sort?.key) {
+    const dir = sort.order === "desc" ? -1 : 1;
+    const num = (v: any) =>
+      v !== "" && v !== null && v !== undefined && !isNaN(Number(v));
+    rows = [...rows].sort((a: any, b: any) => {
+      const x = a[sort.key];
+      const y = b[sort.key];
+      if (num(x) && num(y)) return (Number(x) - Number(y)) * dir;
+      return (
+        String(x ?? "").localeCompare(String(y ?? ""), "id", { numeric: true }) *
+        dir
+      );
+    });
+  }
+  return rows;
+});
+
+const exportValue = (h: any, raw: any) => {
+  if (raw === null || raw === undefined) return "";
+  if (typeof raw === "number") return raw;
+  if (typeof raw === "boolean") return raw ? "YA" : "TIDAK";
+  const str = String(raw);
+  // Tanggal ISO: "...Z" = kolom DATE dari server (tanpa jam); tanpa Z = tanggal+jam lokal
+  if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      return str.endsWith("Z") || /T00:00:00/.test(str)
+        ? format(d, "dd/MM/yyyy")
+        : format(d, "dd/MM/yyyy HH:mm");
+    }
+  }
+  // Kolom angka (rata kanan) dari DECIMAL MySQL datang sebagai string → jadikan angka
+  if (h.align === "end" && /^-?\d+(\.\d+)?$/.test(str)) return Number(str);
+  return str;
+};
+
+const exportExcel = async (fileName?: string) => {
+  const cols = exportColumns.value;
+  const rows = exportRows.value;
+  if (rows.length === 0) {
+    toast.warning("Tidak ada data untuk diekspor.");
+    return;
+  }
+  const aoa: any[][] = [
+    cols.map((h: any) => String(h.title)),
+    ...rows.map((item: any) => cols.map((h: any) => exportValue(h, item[h.key]))),
+  ];
+  const XLSX = await import("xlsx");
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = cols.map((_: any, ci: number) => ({
+    wch: Math.min(
+      45,
+      Math.max(...aoa.map((r) => String(r[ci] ?? "").length), 8) + 2,
+    ),
+  }));
+  const wb = XLSX.utils.book_new();
+  const label = fileName ?? props.exportName ?? props.title;
+  XLSX.utils.book_append_sheet(
+    wb,
+    ws,
+    label.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Data",
+  );
+  const base = label.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_");
+  XLSX.writeFile(wb, `${base}_${format(new Date(), "yyyyMMdd_HHmm")}.xlsx`);
+};
+
 // 7. Ubah Lebar Kolom (drag) ──────────────────────────────────────────────
 const colWidths = ref<Record<string, number>>({});
 let resizeCleanup: (() => void) | null = null;
@@ -315,7 +409,7 @@ const alignJustify = (align?: string) =>
 const tableLayout = computed(() => (props.fixedLayout ? "fixed" : "auto"));
 const tdMaxWidth = computed(() => (props.fixedLayout ? "0" : "none"));
 
-defineExpose({ clearSelection, search, filteredItems });
+defineExpose({ clearSelection, search, filteredItems, exportExcel, exportRows });
 </script>
 
 <template>
@@ -351,7 +445,7 @@ defineExpose({ clearSelection, search, filteredItems });
         size="small"
         color="green"
         prepend-icon="mdi-file-excel"
-        @click="emit('export')"
+        @click="exportExcel()"
         >Export</v-btn
       >
       <slot name="extra-actions" :selected="internalSelected"></slot>
@@ -420,6 +514,7 @@ defineExpose({ clearSelection, search, filteredItems });
           class="desktop-table fill-height-table colored-header zebra-table"
           :row-props="resolvedRowProps"
           @click:row="handleRowClick"
+          v-model:sort-by="sortBy"
           :items-per-page="50"
         >
           <!-- Header kustom: sort + tombol filter kolom + handle ubah lebar -->
