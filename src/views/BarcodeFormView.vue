@@ -234,9 +234,10 @@ const closePrintPreview = () => {
 };
 
 const printStyles = `
-  @page { size: 68mm 15mm landscape; margin: 0; }
-  html, body { margin: 0; padding: 0; width: 68mm; height: 15mm; font-family: Arial; transform: rotate(180deg); transform-origin: center; }
-  .label-pair-container-preview { display: flex; justify-content: space-between; width: 68mm; height: 15mm; page-break-after: always; }
+  @page { size: 68mm 15mm; margin: 0; }
+  html, body { margin: 0; padding: 0; width: 68mm; font-family: Arial; }
+  .label-row { display: flex; justify-content: space-between; width: 68mm; height: 15mm; overflow: hidden; box-sizing: border-box; break-after: page; page-break-after: always; transform: rotate(180deg); transform-origin: center; }
+  .label-row:last-child { break-after: auto; page-break-after: auto; }
   .preview-label-box { width: 33mm; height: 15mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 5px; text-align: center; }
   .barcode-svg { width: 28mm; height: 7mm; }
   .lbl-name { width: 100%; font-weight: bold; text-align: center; line-height: 1.2; min-height: 2.4em; margin-bottom: 0.4mm; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
@@ -479,7 +480,7 @@ watch(isPrintPreviewVisible, (val) => {
           <div
             v-for="i in Math.ceil(printPreviewData.length / 2)"
             :key="i"
-            class="d-flex ga-2"
+            class="d-flex ga-2 label-row"
           >
             <div v-for="j in [0, 1]" :key="j" class="preview-label-box">
               <template v-if="printPreviewData[(i - 1) * 2 + j]">
