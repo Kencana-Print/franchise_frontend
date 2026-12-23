@@ -339,7 +339,8 @@ onUnmounted(() => clearInterval(intervalId));
             </v-avatar>
             <div>
               <div class="text-subtitle-2 font-weight-black">
-                {{ pendingActions[0].count }} Invoice
+                {{ pendingActions[0].count }} Invoice •
+                {{ formatCurrency(pendingActions[0].nominal || 0) }}
               </div>
               <div
                 class="text-caption opacity-80"
