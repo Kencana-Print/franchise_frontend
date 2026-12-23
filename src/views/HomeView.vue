@@ -60,7 +60,6 @@ const chartFilters = reactive({
 });
 const chartData = ref({ labels: [] as string[], datasets: [] as any[] });
 const isLoadingChart = ref(true);
-const recentTransactions = ref<any[]>([]);
 const pendingActions = ref<any[]>([]);
 const salesTargetSummary = ref({ nominal: 0, target: 0 });
 
@@ -92,7 +91,6 @@ const fetchDashboardData = async () => {
     const res = await api.get("/dashboard/summary");
     stats.value = res.data.stats;
     pendingActions.value = res.data.actions;
-    recentTransactions.value = res.data.recent;
     salesTargetSummary.value = res.data.target;
     await fetchSalesChartData();
   } catch (error) {
@@ -328,61 +326,6 @@ onUnmounted(() => clearInterval(intervalId));
             </div>
           </v-card-text>
         </v-card>
-
-        <v-card class="rounded-xl elevation-2 overflow-hidden border-0">
-          <v-card-title class="pa-3 d-flex align-center bg-green-lighten-5">
-            <v-icon color="success" size="18" class="mr-2">mdi-history</v-icon>
-            <span class="text-subtitle-2 font-weight-bold text-success-darken-3"
-              >Transaksi Terakhir</span
-            >
-            <v-spacer></v-spacer>
-            <v-btn
-              size="x-small"
-              variant="tonal"
-              color="success"
-              to="/transaksi/kasir"
-              >DETAIL</v-btn
-            >
-          </v-card-title>
-          <v-list class="pa-0" lines="two" density="compact">
-            <v-list-item
-              v-for="(tr, idx) in recentTransactions"
-              :key="idx"
-              border
-              class="hover-list-item"
-            >
-              <template #prepend>
-                <v-avatar color="success-lighten-4" size="32">
-                  <v-icon color="success" size="16">mdi-cart-outline</v-icon>
-                </v-avatar>
-              </template>
-              <v-list-item-title
-                class="font-weight-bold"
-                style="font-size: 11px !important"
-                >{{ tr.customer || "Umum" }}</v-list-item-title
-              >
-              <v-list-item-subtitle style="font-size: 10px !important"
-                >{{ tr.id }} • {{ tr.time }}</v-list-item-subtitle
-              >
-              <template #append>
-                <div class="text-right">
-                  <div class="text-caption font-weight-black text-success">
-                    {{ formatCurrency(tr.amount) }}
-                  </div>
-                  <v-chip
-                    size="x-small"
-                    :color="tr.payment_type === 'Transfer' ? 'info' : 'success'"
-                    variant="flat"
-                    class="font-weight-bold"
-                    style="font-size: 8px !important"
-                  >
-                    {{ tr.payment_type?.toUpperCase() || "TUNAI" }}
-                  </v-chip>
-                </div>
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-card>
       </v-col>
 
       <v-col cols="12" lg="4">
@@ -486,10 +429,6 @@ onUnmounted(() => clearInterval(intervalId));
   background: linear-gradient(135deg, #4527a0 0%, #7e57c2 100%);
 }
 
-.hover-list-item:hover {
-  background-color: #f5f5f5;
-  transition: 0.2s;
-}
 
 /* Tipografi untuk Dashboard */
 .text-h5 {
